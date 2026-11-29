@@ -45,6 +45,7 @@ elif kind == 'snowplow': music = snowplow_long(dur, m.get('shift', 0))
 elif kind == 'different': music = different_long(dur, m.get('shift', 0))
 elif kind == 'baubles': music = baubles_long(dur, m.get('shift', 0))
 elif kind == 'stones': music = stones_long(dur, m.get('shift', 0))
+elif kind == 'presents': music = presents_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]

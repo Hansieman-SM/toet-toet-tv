@@ -2540,3 +2540,70 @@ def stones_long(dur, shift=0):
 def jingle(v=0):
     return sleigh(int(v)) * 1.0
 NAMED.update({'sleigh': jingle})
+
+# ---------- "10 Presents from Santa" (learning #22, The Big Four, savanna at blue dusk): cosy 'reindeer trot' shuffle in F, 4/4 swung ~ 100 bpm –
+# ---------- steel tongue drum lead (new: soft thumb strike, strong fundamental + octave + a woody 2.76 partial, slight pitch settle),
+# ---------- upright walking bass, felt-piano off-beat chords, brushed snare, soft sleigh-bell shimmer on beats 2 and 4 ----------
+PR_A = [[('C5',2),('F5',2),('A5',3),('G5',1)], [('F5',2),('D5',2),('C5',4)], [('A#4',2),('D5',2),('F5',3),('E5',1)], [('G5',6),('-',2)],
+        [('A5',2),('C6',2),('A5',2),('F5',2)], [('A#5',3),('A5',1),('G5',4)], [('E5',2),('G5',2),('A#5',2),('E5',2)], [('F5',6),('-',2)]]
+PR_ACH = ['F','Dm','A#','C','F','A#','C','F']
+PR_B = [[('D5',2),('F5',2),('A5',4)], [('G5',2),('F5',2),('D5',4)], [('C5',2),('E5',2),('G5',4)], [('A5',3),('G5',1),('F5',4)],
+        [('A#4',2),('D5',2),('F5',2),('A#5',2)], [('A5',4),('F5',4)], [('G5',2),('A5',2),('G5',2),('E5',2)], [('F5',6),('-',2)]]
+PR_BCH = ['Dm','Gm','C','F','A#','F','C','F']
+
+def tongue_drum(f, length):
+    """Steel tongue drum: soft thumb strike, fundamental with a tiny pitch settle, octave and a woody 2.76 partial that fade first, long hum."""
+    n = int(length*SR); t = tt(n)
+    fr = f * (1 + .012*np.exp(-t/.03))
+    ph = 2*np.pi*np.cumsum(fr)/SR
+    s = (np.sin(ph) + .35*np.sin(2*ph)*np.exp(-t/.5) + .16*np.sin(2.76*ph)*np.exp(-t/.12)
+         + .06*np.sin(5.2*ph)*np.exp(-t/.03))
+    thump = band(rng.standard_normal(n), 80, 600) * np.exp(-t/.012) * .25
+    env = np.minimum(t/.003, 1) * np.exp(-t/1.25) * np.clip((length - t)/.2, 0, 1)
+    return (s * env + thump * np.clip((length - t)/.05, 0, 1)) * .3
+
+def upright(f, length):
+    """Soft upright bass pluck: round fundamental, a little 2nd harmonic, quick woody attack."""
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t) + .3*np.sin(4*np.pi*f*t)*np.exp(-t/.12) + .1*np.sin(6*np.pi*f*t)*np.exp(-t/.05)
+    return s * np.minimum(t/.006, 1) * np.exp(-t/.5) * np.clip((length - t)/.05, 0, 1) * .5
+
+def bell_shimmer():
+    n = int(.25*SR); t = tt(n)
+    return band(rng.standard_normal(n), 6000, 13000) * np.minimum(t/.01, 1) * np.exp(-t/.07) * .32
+
+def presents_long(dur, shift=0):
+    BEAT = .6; BAR = 4*BEAT; SW = .2                     # swung eighths: long-short
+    def e8(k): return (k//2)*BEAT + (BEAT*(.5 + SW/2) if k % 2 else 0)
+    tr = Track(dur)
+    CH = {'F': ('F2', ['A3','C4','F4']), 'Dm': ('D3', ['A3','D4','F4']), 'A#': ('A#2', ['A#3','D4','F4']), 'C': ('C3', ['G3','C4','E4']),
+          'Gm': ('G2', ['A#3','D4','G4'])}
+    WALK = {'F': ['F2','A2','C3','A2'], 'Dm': ['D3','F2','A2','C3'], 'A#': ['A#2','D3','F2','A2'], 'C': ['C3','E2','G2','A#2'], 'Gm': ['G2','A#2','D3','A2']}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PR_A, PR_ACH), (None, ['F','Dm','Gm','C','F','Dm','Gm','C']), (PR_B, PR_BCH), (PR_A, PR_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'F'),(None,'C')] + body[:nb - 4] + [(PR_A[6], 'C'), ([('F5',8)], 'F')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            for b, nn in enumerate(WALK[ch]): tr.add(upright(freq(nn, shift), .55), t0 + b*BEAT, -.05, .62)
+            for b in (1, 3): tr.add(felt_chord(fr, .3), t0 + e8(2*b - 1), -.25, .22); tr.add(felt_chord(fr, .3), t0 + e8(2*b + 1) if b == 1 else t0 + e8(7), -.25, .14)
+            if bi >= 2:
+                tr.add(brushes(BAR*.98), t0, .3, .07)
+                for b in (1, 3): tr.add(bell_shimmer(), t0 + b*BEAT, .45, .5)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([2, 1, 2, 0]): tr.add(tongue_drum(fr[idx]*2, 1.0), t0 + e8(2*k + 1), .3 if k % 2 else -.2, .32)
+        else:
+            tr.add(upright(freq(root, shift), 2.0), t0, 0, .65); tr.add(felt_chord(fr, 2.0), t0, -.2, .3)
+            for k, f in enumerate(fr): tr.add(tongue_drum(f*2, 3.0), t0 + k*.16, -.3 + k*.3, .4)
+            tr.add(bell_shimmer(), t0 + .5, .4, .6)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*BEAT/2 + (2.4 if fin else .9)
+                    tr.add(tongue_drum(f, L), t0 + e8(p), .08, .9)
+                p += ln
+    return tr.buf
