@@ -2607,3 +2607,67 @@ def presents_long(dur, shift=0):
                     tr.add(tongue_drum(f, L), t0 + e8(p), .08, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Christmas ABC" (learning #23, Little Truck Toet, snowy Christmas market at dusk): gentle 6/8 lilt in D, ~ 67 dotted-bpm –
+# ---------- glockenspiel lead (new: bright steel bar, inharmonic 2.76/5.4 partials, soft brass-mallet click), soft alto-flute
+# ---------- countermelody on the B part (new: breathy sine + 2nd harmonic, slow vibrato), pizzicato broken chords, upright bass on 1 and 4,
+# ---------- warm string pad, soft sleigh-bell shimmer every other bar ----------
+XA_A = [[('A4',2),('D5',1),('F#5',2),('A5',1)], [('G5',3),('F#5',2),('E5',1)], [('E5',2),('F#5',1),('G5',2),('B5',1)], [('A5',6)],
+        [('B5',2),('A5',1),('F#5',2),('D5',1)], [('G5',2),('F#5',1),('E5',2),('D5',1)], [('E5',2),('G5',1),('F#5',2),('E5',1)], [('D5',6)]]
+XA_ACH = ['D','G','Em','A','Bm','G','A','D']
+XA_B = [[('F#5',3),('A5',3)], [('B5',2),('A5',1),('G5',3)], [('E5',3),('G5',3)], [('A5',2),('G5',1),('F#5',3)],
+        [('D5',2),('E5',1),('F#5',2),('G5',1)], [('A5',2),('B5',1),('A5',3)], [('G5',2),('F#5',1),('E5',2),('C#5',1)], [('D5',6)]]
+XA_BCH = ['D','G','Em','D','G','D','A','D']
+
+def glock(f, length):
+    """Glockenspiel: bright steel bar – fundamental with long ring, inharmonic 2.76 and 5.4 partials fading fast, tiny brass-mallet click."""
+    n = int(length*SR); t = tt(n)
+    s = (np.sin(2*np.pi*f*t)*np.exp(-t/1.4) + .32*np.sin(2*np.pi*2.76*f*t)*np.exp(-t/.22) + .12*np.sin(2*np.pi*5.4*f*t)*np.exp(-t/.06))
+    click = band(rng.standard_normal(n), 3000, 9000) * np.exp(-t/.004) * .08
+    return (s * np.minimum(t/.001, 1) + click) * np.clip((length - t)/.08, 0, 1) * .28
+
+def alto_flute(f, length):
+    """Soft alto flute: sine + a little 2nd harmonic, breath noise on the attack, slow vibrato that fades in."""
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .004*np.sin(2*np.pi*4.8*t)*np.clip(t/.6, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = np.sin(ph) + .18*np.sin(2*ph) + .05*np.sin(3*ph)
+    br = band(rng.standard_normal(n), 1500, 6000) * np.exp(-t/.08) * .06
+    env = np.minimum(t/.09, 1) * np.clip((length - t)/.25, 0, 1)
+    return (s + br) * env * .22
+
+def christmas_abc_long(dur, shift=0):
+    E = .3; BAR = 6*E
+    tr = Track(dur)
+    CH = {'D': ('D2', ['A3','D4','F#4']), 'G': ('G2', ['B3','D4','G4']), 'Em': ('E2', ['B3','E4','G4']), 'A': ('A2', ['A3','C#4','E4']),
+          'Bm': ('B2', ['B3','D4','F#4'])}
+    FIFTH = {'D': 'A2', 'G': 'D3', 'Em': 'B2', 'A': 'E2', 'Bm': 'F#2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(XA_A, XA_ACH, False), (None, ['D','Bm','G','A','D','Bm','Em','A'], False), (XA_B, XA_BCH, True), (XA_A, XA_ACH, False)]
+    while len(body) < nb - 4:
+        m, c, fl = cyc[i % 4]; body += [(mm, cc, fl) for mm, cc in zip(m if m else [None]*8, c)]; i += 1
+    song = [(None,'D',False),(None,'A',False)] + body[:nb - 4] + [(XA_A[6], 'A', False), ([('D5',6)], 'D', False)]
+    last = len(song) - 1
+    for bi, (mel, ch, fl) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(upright(freq(root, shift), .8), t0, -.05, .6); tr.add(upright(freq(FIFTH[ch], shift), .7), t0 + 3*E, -.05, .45)
+            for k, idx in ((1, 1), (2, 2), (4, 1), (5, 2)): tr.add(pizz(fr[idx], .3), t0 + k*E, -.25 if k < 3 else .2, .2)
+            if bi % 2 == 0: tr.add(string_pad(fr, 2*BAR), t0, 0, .08)
+            if bi % 2 == 1 and bi >= 2: tr.add(bell_shimmer(), t0, .45, .35); tr.add(bell_shimmer(), t0 + 3*E, .45, .25)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(glock(fr[idx]*2, .9), t0 + k*E, .3 if k % 2 else -.2, .3)
+            if fl and mel:   # alto-flute long tones under the B melody (chord third/root, an octave up)
+                tr.add(alto_flute(fr[1]*2 if bi % 2 else fr[2], BAR*.98), t0, -.3, .5)
+        else:
+            tr.add(upright(freq(root, shift), 2.0), t0, 0, .6); tr.add(string_pad(fr, 3.0), t0, 0, .12)
+            for k, f in enumerate(fr): tr.add(glock(f*2, 3.0), t0 + k*.15, -.3 + k*.3, .4)
+            tr.add(bell_shimmer(), t0 + .4, .4, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E + (2.6 if fin else 1.1)
+                    tr.add(glock(f, L), t0 + p*E, .08, .95)
+                p += ln
+    return tr.buf
