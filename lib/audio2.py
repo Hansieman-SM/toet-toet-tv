@@ -2671,3 +2671,132 @@ def christmas_abc_long(dur, shift=0):
                     tr.add(glock(f, L), t0 + p*E, .08, .95)
                 p += ln
     return tr.buf
+
+# ---------- "10 Little Penguins" (learning #24, Little Truck Toet, snowy hill with an ice slide): bouncy 'waddle' march in C, 2/4 feel,
+# ---------- ~ 112 bpm – bassoon lead (new: reedy odd+even harmonics with a soft nasal formant and a little 'tongue' attack), toy-piano
+# ---------- answers in the gaps (new: tine-like bright partials, slightly detuned pair), pizzicato bass on the beat, woodblock 'steps'
+# ---------- on the off-beats, soft string pad every 2 bars, a sleigh-bell shimmer on the turnarounds ----------
+PG_A = [[('G4',1),('-',1),('C5',1),('-',1),('E5',1),('D5',1),('C5',2)], [('D5',1),('-',1),('G4',1),('-',1),('B4',2),('-',2)],
+        [('A4',1),('-',1),('F5',1),('-',1),('E5',1),('D5',1),('C5',2)], [('B4',1),('C5',1),('D5',1),('E5',1),('D5',2),('-',2)],
+        [('G4',1),('-',1),('C5',1),('-',1),('E5',1),('F5',1),('G5',2)], [('A5',1),('G5',1),('F5',1),('E5',1),('D5',2),('-',2)],
+        [('F5',1),('E5',1),('D5',1),('B4',1),('G4',2),('B4',2)], [('C5',4),('-',4)]]
+PG_ACH = ['C','G','F','G','C','F','G','C']
+PG_B = [[('E5',2),('E5',1),('F5',1),('G5',4)], [('F5',2),('F5',1),('E5',1),('D5',4)], [('C5',2),('D5',1),('E5',1),('A5',4)], [('G5',6),('-',2)],
+        [('A5',2),('G5',1),('F5',1),('E5',2),('C5',2)], [('D5',2),('E5',1),('F5',1),('A5',4)], [('G5',2),('F5',1),('D5',1),('B4',2),('D5',2)], [('C5',6),('-',2)]]
+PG_BCH = ['C','G','Am','C','F','Dm','G','C']
+
+def bassoon(f, length):
+    """Soft bassoon: reedy mix of harmonics with a nasal bump around 500 Hz, little tongued attack, light vibrato on long notes."""
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .003*np.sin(2*np.pi*5.2*t)*np.clip((t - .25)/.4, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = sum((1/k) * (1.0 + 1.4*np.exp(-((k*f - 520)/260)**2)) * np.sin(k*ph) for k in range(1, 7))
+    tongue = band(rng.standard_normal(n), 300, 1500) * np.exp(-t/.015) * .15
+    env = np.minimum(t/.025, 1) * np.clip((length - t)/.06, 0, 1) * (1 - .25*np.clip(t/1.5, 0, 1))
+    return (s * .32 + tongue) * env * .5
+
+def toy_piano(f, length=.6):
+    """Toy piano: struck metal tine – bright fundamental, strong 3rd-ish partial that dies fast, a slightly detuned twin."""
+    n = int(length*SR); t = tt(n)
+    s = (np.sin(2*np.pi*f*t) + .6*np.sin(2*np.pi*f*1.003*t)) * np.exp(-t/.5) + .5*np.sin(2*np.pi*3.01*f*t)*np.exp(-t/.06) + .2*np.sin(2*np.pi*5.4*f*t)*np.exp(-t/.02)
+    return s * np.minimum(t/.002, 1) * np.clip((length - t)/.05, 0, 1) * .22
+
+def penguins_long(dur, shift=0):
+    BEAT = .535; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'C': ('C3', ['E4','G4','C5']), 'G': ('G2', ['D4','G4','B4']), 'F': ('F2', ['C4','F4','A4']), 'Am': ('A2', ['C4','E4','A4']),
+          'Dm': ('D3', ['D4','F4','A4'])}
+    FIFTH = {'C': 'G2', 'G': 'D3', 'F': 'C3', 'Am': 'E3', 'Dm': 'A2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PG_A, PG_ACH), (None, ['C','Am','F','G','C','Am','Dm','G']), (PG_B, PG_BCH), (PG_A, PG_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'C'),(None,'G')] + body[:nb - 4] + [(PG_A[6], 'G'), ([('C5',8)], 'C')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            for b in range(4): tr.add(pizz(freq(root if b % 2 == 0 else FIFTH[ch], shift), .35), t0 + b*BEAT, -.05, .62)
+            if bi >= 1:
+                for b in range(4): tr.add(woodblock(1.0 if b % 2 else 1.25), t0 + b*BEAT + E, .35 if b % 2 else -.35, .1)
+            if bi % 2 == 0: tr.add(string_pad(fr, 2*BAR), t0, 0, .06)
+            if bi % 8 == 7: tr.add(bell_shimmer(), t0 + 2*BEAT, .45, .4)
+            if mel is None and bi >= 2:      # toy piano tune alone on the C part
+                for k, idx in enumerate([0, 1, 2, 1, 0, 2, 1, 2]): tr.add(toy_piano(fr[idx]*2, .5), t0 + k*E, .3 if k % 2 else -.2, .5)
+            elif mel:                         # toy piano answers on beat 4
+                tr.add(toy_piano(fr[2]*2, .4), t0 + 3*BEAT + E, .35, .35)
+        else:
+            tr.add(pizz(freq(root, shift), 1.0), t0, 0, .7); tr.add(string_pad(fr, 3.0), t0, 0, .1)
+            for k, f in enumerate(fr): tr.add(toy_piano(f*2, 1.6), t0 + k*.14, -.3 + k*.3, .55)
+            tr.add(bell_shimmer(), t0 + .45, .4, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift) / 2; L = ln*E*.9 + (2.0 if fin else .05)
+                    tr.add(bassoon(f, L), t0 + p*E, .05, .95)
+                p += ln
+    return tr.buf
+
+# ---------- "Polly the Post Van" (episode en19, Toet's Helper Friends, snowy delivery streets): cosy 'delivery round' shuffle in B-flat,
+# ---------- 4/4 swung ~ 96 bpm – muted trumpet lead (new: cup-mute colour = odd-heavy harmonics through a narrow 1.4 kHz formant, soft
+# ---------- breathy attack, slight fall-off), celesta answers on the B part (new: bright struck plate, 4th partial, quick decay),
+# ---------- walking upright bass, felt-piano comping, brushes, sleigh-bell shimmer on 2 and 4 ----------
+PV_A = [[('F4',2),('A#4',2),('D5',3),('C5',1)], [('A#4',2),('G4',2),('F4',4)], [('D#4',2),('G4',2),('C5',3),('A#4',1)], [('A4',6),('-',2)],
+        [('F4',2),('A#4',2),('D5',2),('F5',2)], [('D#5',3),('D5',1),('C5',4)], [('A4',2),('C5',2),('D#5',2),('A4',2)], [('A#4',6),('-',2)]]
+PV_ACH = ['A#','Gm','Cm','F','A#','Cm','F','A#']
+PV_B = [[('D5',3),('C5',1),('A#4',4)], [('C5',3),('A#4',1),('G4',4)], [('A4',2),('C5',2),('F5',4)], [('D#5',3),('D5',1),('C5',4)],
+        [('D5',2),('F5',2),('A#5',3),('A5',1)], [('G5',2),('F5',2),('D#5',4)], [('D5',2),('C5',2),('A4',2),('C5',2)], [('A#4',6),('-',2)]]
+PV_BCH = ['A#','Cm','F','F','A#','D#','F','A#']
+
+def muted_trumpet(f, length):
+    """Cup-muted trumpet: odd-heavy harmonics shaped by a narrow formant near 1.4 kHz, breathy attack, slight pitch fall at the end."""
+    n = int(length*SR); t = tt(n)
+    fall = 1 - .015*np.clip((t - (length - .12))/.12, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*fall*(1 + .0025*np.sin(2*np.pi*5.5*t)*np.clip((t - .2)/.3, 0, 1)))/SR
+    s = sum((1/k**.6) * np.exp(-((k*f - 1400)/600)**2) * (1.0 if k % 2 else .55) * np.sin(k*ph) for k in range(1, 10))
+    br = band(rng.standard_normal(n), 1200, 4000) * np.exp(-t/.04) * .25
+    env = np.minimum(t/.03, 1) * np.clip((length - t)/.07, 0, 1)
+    return (s + br) * env * .28
+
+def plate_celesta(f, length=.8):
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t)*np.exp(-t/.7) + .45*np.sin(2*np.pi*4*f*t)*np.exp(-t/.09) + .15*np.sin(2*np.pi*6.8*f*t)*np.exp(-t/.03)
+    return s * np.minimum(t/.002, 1) * np.clip((length - t)/.05, 0, 1) * .25
+
+def postvan_long(dur, shift=0):
+    BEAT = .625; BAR = 4*BEAT; SW = .22
+    def e8(k): return (k//2)*BEAT + (BEAT*(.5 + SW/2) if k % 2 else 0)
+    tr = Track(dur)
+    CH = {'A#': ('A#2', ['A#3','D4','F4']), 'Gm': ('G2', ['A#3','D4','G4']), 'Cm': ('C3', ['C4','D#4','G4']), 'F': ('F2', ['A3','C4','F4']),
+          'D#': ('D#3', ['A#3','D#4','G4'])}
+    WALK = {'A#': ['A#2','D3','F3','D3'], 'Gm': ['G2','A#2','D3','A#2'], 'Cm': ['C3','D#3','G3','D#3'], 'F': ['F2','A2','C3','E3'], 'D#': ['D#3','G3','A#2','G2']}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PV_A, PV_ACH, False), (None, ['A#','Gm','Cm','F','A#','Gm','Cm','F'], False), (PV_B, PV_BCH, True), (PV_A, PV_ACH, False)]
+    while len(body) < nb - 4:
+        m, c, ce = cyc[i % 4]; body += [(mm, cc, ce) for mm, cc in zip(m if m else [None]*8, c)]; i += 1
+    song = [(None,'A#',False),(None,'F',False)] + body[:nb - 4] + [(PV_A[6], 'F', False), ([('A#4',8)], 'A#', False)]
+    last = len(song) - 1
+    for bi, (mel, ch, ce) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            for b, nn in enumerate(WALK[ch]): tr.add(upright(freq(nn, shift), .55), t0 + b*BEAT, -.05, .6)
+            for b in (1, 3): tr.add(felt_chord(fr, .3), t0 + e8(2*b - 1), -.25, .2)
+            if bi >= 2:
+                tr.add(brushes(BAR*.98), t0, .3, .07)
+                for b in (1, 3): tr.add(bell_shimmer(), t0 + b*BEAT, .45, .35)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1]): tr.add(plate_celesta(fr[idx]*2, .7), t0 + e8(2*k), .3 if k % 2 else -.2, .45)
+            if ce and mel: tr.add(plate_celesta(fr[2]*4, .6), t0 + e8(7), .35, .35)
+        else:
+            tr.add(upright(freq(root, shift), 2.0), t0, 0, .65); tr.add(felt_chord(fr, 2.0), t0, -.2, .3)
+            for k, f in enumerate(fr): tr.add(plate_celesta(f*2, 2.4), t0 + k*.16, -.3 + k*.3, .5)
+            tr.add(bell_shimmer(), t0 + .5, .4, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*BEAT/2*.92 + (2.0 if fin else .05)
+                    tr.add(muted_trumpet(f, L), t0 + e8(p), .08, .9)
+                p += ln
+    return tr.buf
