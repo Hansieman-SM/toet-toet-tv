@@ -205,14 +205,14 @@ St.episode({
     { d: 18, draw: (u, c) => {
         const p = lerp(.1, .42, ease(clamp((u - .3) / 6)));
         const n = scene(c.t, { skyP: p });
-        const dance = clamp((u - 1.0) / .6) * clamp((9.6 - u) / .6), wave = clamp((u - 9.6) / .5);
+        const dance = clamp((u - 1.0) / .6) * clamp((7.6 - u) / .6), wave = clamp((u - 7.6) / .5);
         onPond(10, c.t, { dance, wave });
         if (n > 0) { x.fillStyle = `rgba(40,30,80,${n * .25})`; x.fillRect(0, 0, W, H); }
-        const dk = ease(clamp((u - 10.6) / 2.4));   // rolls away before the subscribe pill appears
-        truck(c.t, { bx: lerp(BX, -360, 0) + dk * 1100, moving: u > 10.6 && dk < 1, dist: dk * 1100, mouth: c.talk('toet'), night: n });
+        const dk = ease(clamp((u - 8.8) / 2.4));   // rolls away before the subscribe pill appears
+        truck(c.t, { bx: lerp(BX, -360, 0) + dk * 1100, moving: u > 8.8 && dk < 1, dist: dk * 1100, mouth: c.talk('toet'), night: n });
         snowfall(c.t, 30, .7);
       },
-      says: [['toet', 'Penguin dance!', 1.4, 4.2, 292, 228, 28], ['toet', 'Bye-bye, penguins!', 7.2, 10.2, 292, 228, 28]],
-      sfx: [[1.0, 'peep', .3, .3], [1.6, 'peep', .25, .5], [7.4, 'squeak', .2], [10.6, 'honk', .25]] },
+      says: [['toet', 'Penguin dance!', 1.4, 4.2, 292, 228, 28], ['toet', 'Bye-bye, penguins!', 5.6, 8.6, 292, 228, 28]],
+      sfx: [[1.0, 'peep', .3, .3], [1.6, 'peep', .25, .5], [5.8, 'squeak', .2], [8.8, 'honk', .25]] },
   ],
 });

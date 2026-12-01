@@ -1,4 +1,5 @@
 #!/bin/bash
+# rev2 (QC): penguin dance + bye-bye earlier – Toet rolls away before the subscribe pill appears
 # Learning series #24 (THEMES #22) – Counting: 10 Little Penguins with Little Truck Toet (ep/learn24_penguins.js: sunny snowy day, a big
 # snowy hill with an ice slide and a frozen pond by the road; ten little penguins (own coloured scarves, bobble hats, earmuffs) pop up on
 # the hill, flop onto their tummies and slide down onto the pond one by one – tray of 10, numeral + number word, rising chime; TEN!,
