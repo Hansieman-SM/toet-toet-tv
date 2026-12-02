@@ -2800,3 +2800,142 @@ def postvan_long(dur, shift=0):
                     tr.add(muted_trumpet(f, L), t0 + e8(p), .08, .9)
                 p += ln
     return tr.buf
+
+# ---------- "I Spy in the Toy Shop" (learning #25, Can You Find It?, Little Truck Toet at a toy-shop window on a snowy evening):
+# ---------- gentle, curious 4/4 in G, ~ 88 bpm – wind-up music-box lead (new: comb tine with a tiny pitch dip at the pluck and a
+# ---------- soft wooden case thump), glockenspiel 'echo canon' answering the lead one eighth later and an octave up, muted
+# ---------- (con sordino) string chords that swell gently, pizzicato bass, a toy-shop clock 'tick-tock' on the beats ----------
+IS_A = [[('B4',2),('D5',2),('G5',3),('F#5',1)], [('E5',2),('G5',2),('D5',4)], [('C5',2),('E5',2),('A5',3),('G5',1)], [('F#5',2),('A5',2),('D5',4)],
+        [('B4',2),('D5',2),('G5',2),('B5',2)], [('C6',3),('B5',1),('A5',2),('E5',2)], [('D5',2),('F#5',2),('A5',2),('C6',2)], [('B5',6),('-',2)]]
+IS_ACH = ['G','Em','Am','D','G','C','D','G']
+IS_B = [[('E5',3),('F#5',1),('G5',2),('E5',2)], [('C5',3),('D5',1),('E5',4)], [('A4',2),('C5',2),('F#5',2),('A5',2)], [('G5',6),('-',2)],
+        [('E5',2),('G5',2),('B5',3),('A5',1)], [('G5',2),('E5',2),('C5',4)], [('D5',2),('E5',2),('F#5',2),('A5',2)], [('G5',6),('-',2)]]
+IS_BCH = ['Em','C','D','G','Em','C','D','G']
+
+def windup_box(f, length=1.3):
+    """Wind-up music box: steel comb tine with a tiny pitch dip right at the pluck, beating 2nd partial, quick 'pling', soft case thump."""
+    n = int(length*SR); t = tt(n)
+    fd = f * (1 - .006*np.exp(-t/.012))
+    ph = 2*np.pi*np.cumsum(fd)/SR
+    s = np.sin(ph)*np.exp(-t/1.0) + .22*(np.sin(2*ph) + np.sin(2*ph*1.0025))*np.exp(-t/.3) + .18*np.sin(4.2*ph)*np.exp(-t/.035)
+    thump = np.sin(2*np.pi*190*t) * np.exp(-t/.02) * .12
+    return (s + thump) * np.minimum(t/.0015, 1) * np.clip((length - t)/.06, 0, 1) * .3
+
+def sord_strings(freqs, length):
+    """Muted strings (con sordino): soft saw-like tone with the highs damped, two detuned desks, slow attack, gentle swell."""
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    vib = 1 + .0025*np.sin(2*np.pi*5.0*t)
+    for f in freqs:
+        for d in (.9985, 1.0015):
+            ph = 2*np.pi*f*d*np.cumsum(vib)/SR
+            out += sum(np.exp(-k/1.8)/k * np.sin(k*ph) for k in range(1, 7))
+    swell = 1 + .25*np.sin(np.pi*np.clip(t/length, 0, 1))
+    env = np.clip(np.minimum(t/.6, 1) * np.minimum((length - t)/.6, 1), 0, 1) * swell
+    return out * env / (2*len(freqs)) * .4
+
+def clock_tick(hi=True):
+    """Toy-shop clock: tiny wooden 'tick' (hi) or 'tock' (lo)."""
+    n = int(.09*SR); t = tt(n); f = 2300 if hi else 1700
+    return (np.sin(2*np.pi*f*t) * np.exp(-t/.008) + band(rng.standard_normal(n), 2000, 7000) * np.exp(-t/.003) * .3) * .5
+
+def ispy_long(dur, shift=0):
+    BEAT = .68; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'G': ('G2', ['B3','D4','G4']), 'Em': ('E2', ['B3','E4','G4']), 'Am': ('A2', ['A3','C4','E4']), 'D': ('D3', ['A3','D4','F#4']),
+          'C': ('C3', ['C4','E4','G4'])}
+    FIFTH = {'G': 'D3', 'Em': 'B2', 'Am': 'E3', 'D': 'A2', 'C': 'G2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(IS_A, IS_ACH), (None, ['G','Em','C','D','G','Em','Am','D']), (IS_B, IS_BCH), (IS_A, IS_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'G'),(None,'D')] + body[:nb - 4] + [(IS_A[6], 'D'), ([('G5',8)], 'G')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(pizz(freq(root, shift), .5), t0, -.05, .4); tr.add(pizz(freq(FIFTH[ch], shift), .45), t0 + 2*BEAT, -.05, .3)
+            tr.add(sord_strings(fr, BAR*1.02), t0, -.1, 1.4)
+            if bi >= 1:
+                for b in range(4): tr.add(clock_tick(b % 2 == 0), t0 + b*BEAT, .4 if b % 2 else -.4, .09)
+            if mel is None and bi >= 2:      # music box alone, slow broken chords
+                for k, idx in enumerate([0, 2, 1, 2, 0, 2, 1, 2]): tr.add(windup_box(fr[idx]*2, 1.0), t0 + k*E, .25 if k % 2 else -.25, .45)
+        else:
+            tr.add(pizz(freq(root, shift), 1.0), t0, 0, .7); tr.add(sord_strings(fr, 3.2), t0, 0, .6)
+            for k, f in enumerate(fr): tr.add(glock(f*2, 2.6), t0 + k*.18, -.3 + k*.3, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E + (2.4 if fin else .9)
+                    tr.add(windup_box(f, L), t0 + p*E, .05, .72)
+                    if not fin and ln >= 2: tr.add(glock(f*2, .8), t0 + (p + 1)*E, .35, .12)   # echo canon
+                p += ln
+    # gentle look-ahead leveller: the plucked music box is very peaky, tame the peaks so the soft bed is audible
+    from scipy.ndimage import maximum_filter1d, uniform_filter1d
+    lev = uniform_filter1d(maximum_filter1d(np.abs(tr.buf).max(1), int(.03*SR)), int(.04*SR))
+    thr = np.percentile(lev, 70) + 1e-9
+    return tr.buf * np.minimum(1, (thr/np.maximum(lev, 1e-9))**.5)[:, None]
+
+# ---------- "What Comes Next?" (episode en20, The Big Four, decorating the acacia tree with pattern garlands): lilting 6/8 in A major,
+# ---------- ~ 67 dotted-quarter bpm – handpan ostinato (new: steel tone field, fundamental + octave + compound-fifth partials, soft thumb
+# ---------- thump), kora-style harp-lute arpeggios (new: bright plucked strings with a quick buzzy bridge attack), warm clarinet lead,
+# ---------- soft bass on 1 and 4, shaker on the eighths. The tunes themselves are built from repeating little patterns (AABA). ----------
+PT_A = [[('E5',2),('C#5',1),('E5',2),('A5',1)], [('F#5',3),('E5',2),('D5',1)], [('B4',2),('C#5',1),('D5',2),('E5',1)], [('C#5',5),('-',1)],
+        [('E5',2),('C#5',1),('E5',2),('A5',1)], [('A5',3),('F#5',2),('E5',1)], [('D5',2),('B4',1),('E5',2),('G#4',1)], [('A4',5),('-',1)]]
+PT_ACH = ['A','D','E','A','A','F#m','E','A']
+PT_B = [[('F#5',2),('A5',1),('F#5',2),('D5',1)], [('E5',2),('C#5',1),('A4',3)], [('D5',2),('F#5',1),('B5',2),('A5',1)], [('G#5',3),('E5',3)],
+        [('F#5',2),('A5',1),('F#5',2),('D5',1)], [('E5',2),('A5',1),('C#5',3)], [('B4',2),('D5',1),('G#5',2),('B5',1)], [('A5',5),('-',1)]]
+PT_BCH = ['D','A','Bm','E','D','A','E','A']
+
+def handpan(f, length=2.2):
+    """Handpan / steel tone field: fundamental, octave and compound fifth (3f) ringing with different decays, soft thumb thump."""
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t)*np.exp(-t/1.3) + .45*np.sin(2*np.pi*2.003*f*t)*np.exp(-t/.8) + .22*np.sin(2*np.pi*2.996*f*t)*np.exp(-t/.45)
+    s *= 1 + .04*np.sin(2*np.pi*4.2*t)                                   # slow shimmer of the steel
+    thump = band(rng.standard_normal(n), 80, 600) * np.exp(-t/.012) * .25
+    return (s + thump) * np.minimum(t/.004, 1) * np.clip((length - t)/.1, 0, 1) * .3
+
+def kora(f, length=1.3):
+    """Kora-style harp-lute pluck: bright harmonic string with faster-decaying upper partials and a short buzzy bridge attack."""
+    n = int(length*SR); t = tt(n)
+    s = sum(np.sin(2*np.pi*h*f*t) * np.exp(-t*(1.6 + h*1.9)) / h**1.15 for h in range(1, 7))
+    buzz = band(rng.standard_normal(n), f*2, min(f*9, 12000)) * np.exp(-t/.015) * .18
+    return (s + buzz) * np.minimum(t/.002, 1) * np.clip((length - t)/.06, 0, 1) * .32
+
+def patterns_long(dur, shift=0):
+    E = .3; BAR = 6*E
+    tr = Track(dur)
+    CH = {'A': ('A2', ['A3','C#4','E4']), 'D': ('D3', ['A3','D4','F#4']), 'E': ('E2', ['G#3','B3','E4']), 'F#m': ('F#2', ['A3','C#4','F#4']),
+          'Bm': ('B2', ['B3','D4','F#4'])}
+    FIFTH = {'A': 'E3', 'D': 'A2', 'E': 'B2', 'F#m': 'C#3', 'Bm': 'F#2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PT_A, PT_ACH), (None, ['A','D','A','E','F#m','D','E','A']), (PT_B, PT_BCH), (PT_A, PT_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'A'),(None,'E')] + body[:nb - 4] + [(PT_A[6], 'E'), ([('A4',6)], 'A')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(soft_bass(freq(root, shift), 2*E*1.4), t0, -.05, .55); tr.add(soft_bass(freq(FIFTH[ch], shift), 2*E*1.2), t0 + 3*E, -.05, .4)
+            tr.add(handpan(fr[0], 2.0), t0, -.3, .5); tr.add(handpan(fr[2], 1.6), t0 + 3*E, .3, .38)
+            for k, idx in enumerate([0, 1, 2, 1, 2, 1]):                 # kora arpeggio on the eighths (a little pattern too)
+                tr.add(kora(fr[idx]*2, .9), t0 + k*E, .25 if k % 2 else -.15, .32 if mel else .42)
+            if bi >= 2:
+                for k in range(6): tr.add(shaker(), t0 + k*E, .45, .28 if k in (0, 3) else .14)
+                tr.add(djembe_low(), t0, -.1, .22)
+            if mel is None and bi >= 2:                                    # handpan answers on the melody-free part
+                for k, idx in enumerate([2, 1, 0]): tr.add(handpan(fr[idx]*2, 1.2), t0 + (2*k + 1)*E, .35 if k % 2 else -.35, .3)
+            if bi % 8 == 7: tr.add(triangle_ping(), t0 + 3*E, .5, .35)
+        else:
+            tr.add(soft_bass(freq(root, shift), 2.4), t0, 0, .6)
+            for k, f in enumerate(fr): tr.add(kora(f*2, 2.2), t0 + k*.12, -.3 + k*.3, .5); tr.add(handpan(f, 2.6), t0 + k*.12, -.2 + k*.2, .35)
+            tr.add(triangle_ping(), t0 + .5, .4, .4)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*.95 + (1.6 if fin else .06)
+                    tr.add(clarinet(f, L), t0 + p*E, .08, .5)
+                p += ln
+    return tr.buf
