@@ -2939,3 +2939,102 @@ def patterns_long(dur, shift=0):
                     tr.add(clarinet(f, L), t0 + p*E, .08, .5)
                 p += ln
     return tr.buf
+
+# ---------- "Ocean ABC" (learning #26, The Big Four at the seaside): breezy 4/4 'beach stroll' in B-flat (written in C, shift -2),
+# ---------- ~ 88 bpm – new soft tine/vibraphone-FM lead with slow tremolo, warm detuned pad, round bass on 1 + 3 (+ walk-up),
+# ---------- light bongo pattern (high/low), soft rain-stick shimmer every 4 bars, rolling wave washes as ambience under everything,
+# ---------- a far-away seagull now and then. Original AABA tune. ----------
+OC_A = [[('E5',2),('G5',2),('C6',3),('A5',1)], [('G5',2),('E5',2),('D5',4)], [('C5',2),('D5',1),('E5',1),('A5',2),('G5',2)], [('E5',6),('-',2)],
+        [('E5',2),('G5',2),('C6',3),('D6',1)], [('C6',2),('A5',2),('G5',4)], [('F5',2),('E5',1),('D5',1),('G5',2),('B4',2)], [('C5',6),('-',2)]]
+OC_ACH = ['C','Em','F','C','C','Am','Dm','C']
+OC_B = [[('A5',3),('G5',1),('F5',2),('A5',2)], [('G5',3),('F5',1),('E5',4)], [('F5',2),('E5',1),('D5',1),('E5',2),('G5',2)], [('A5',6),('-',2)],
+        [('A5',3),('B5',1),('C6',2),('A5',2)], [('G5',3),('E5',1),('C5',4)], [('D5',2),('E5',1),('F5',1),('E5',2),('D5',2)], [('G5',6),('-',2)]]
+OC_BCH = ['F','C','Dm','Am','F','C','Dm','G']
+
+def tine_lead(f, length):
+    """Soft FM tine (electric-piano / vibraphone hybrid): sine carrier, decaying 1:1 modulator, slow tremolo, warm tail."""
+    n = int(length*SR); t = tt(n)
+    idx = 1.6*np.exp(-t/.18) + .25
+    s = np.sin(2*np.pi*f*t + idx*np.sin(2*np.pi*f*t)) * np.exp(-t/1.4)
+    s += .18*np.sin(2*np.pi*4.0*f*t) * np.exp(-t/.06)                     # tiny bell 'tink' on the attack
+    s *= 1 + .18*np.sin(2*np.pi*4.6*t)                                     # slow tremolo
+    return s * np.minimum(t/.004, 1) * np.clip((length - t)/.12, 0, 1) * .42
+
+def warm_pad(freqs, length):
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    for f in freqs:
+        for d in (-.004, .004):
+            out += np.sin(2*np.pi*f*(1 + d)*t) + .25*np.sin(2*np.pi*2*f*(1 + d)*t)
+    env = np.minimum(t/.7, 1) * np.clip((length - t)/.6, 0, 1)
+    return out * env / (len(freqs)*4) * .5
+
+def bongo(high=False):
+    n = int(.18*SR); t = tt(n); f0 = 520 if high else 360
+    s = np.sin(2*np.pi*np.cumsum(f0*(1 + .25*np.exp(-t/.012)))/SR) * np.exp(-t/(.05 if high else .075))
+    s += band(rng.standard_normal(n), 1500, 6000) * np.exp(-t/.006) * .15
+    return s * .5
+
+def rainstick(length=1.6):
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    for k in range(60):
+        st = int(rng.uniform(0, length*.85)*SR); m = min(n - st, int(.03*SR)); tq = tt(m)
+        out[st:st+m] += np.sin(2*np.pi*rng.uniform(2500, 5200)*tq) * np.exp(-tq/.006) * rng.uniform(.3, 1)
+    return out * np.sin(np.pi*t/length) * .12
+
+def wave_wash(length=5.0):
+    """A soft wave rolling in and drawing back: low-passed noise with a slow swell and a fizzy tail."""
+    n = int(length*SR); t = tt(n)
+    sw = np.sin(np.pi*np.clip(t/length, 0, 1))**2
+    low = band(rng.standard_normal(n), 120, 900) * sw
+    fizz = band(rng.standard_normal(n), 2500, 8000) * np.clip((t/length - .35)/.3, 0, 1) * np.clip((1 - t/length)/.35, 0, 1) * .35
+    return (low + fizz) * .25
+
+def gull(pitch=1.0):
+    """Far-away seagull: two short falling 'kee-ow' cries."""
+    out = np.zeros(int(1.0*SR))
+    for j, st in enumerate((0, .38)):
+        n = int(.28*SR); t = tt(n); f = (1500 - 700*t/(n/SR)) * pitch * (1 - .05*j)
+        s = (np.sin(2*np.pi*np.cumsum(f)/SR) + .4*np.sin(2*np.pi*np.cumsum(2*f)/SR)) * np.sin(np.pi*t/(n/SR))**1.5
+        s += band(rng.standard_normal(n), 1500, 4000) * .08 * np.sin(np.pi*t/(n/SR))
+        i = int(st*SR); out[i:i+n] += s
+    return out * .3
+
+NAMED.update({'gull': gull, 'wave': wave_wash})
+
+def oceanabc_long(dur, shift=0):
+    shift = shift - 2                                    # written in C, sounds in B-flat
+    BEAT = .68; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'C': ('C3', ['E4','G4','C5']), 'Em': ('E3', ['E4','G4','B4']), 'F': ('F2', ['F4','A4','C5']), 'Am': ('A2', ['E4','A4','C5']),
+          'Dm': ('D3', ['D4','F4','A4']), 'G': ('G2', ['D4','G4','B4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(OC_A, OC_ACH), (None, ['F','C','Dm','G','Am','F','Dm','G']), (OC_B, OC_BCH), (OC_A, OC_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'C'),(None,'G')] + body[:nb - 4] + [(OC_A[6], 'G'), ([('C6',8)], 'C')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if bi % 2 == 0: tr.add(wave_wash(2*BAR + 1.0), t0, -.5 if bi % 4 == 0 else .5, .55)
+        if not fin:
+            tr.add(soft_bass(rf, BEAT*1.6), t0, -.05, .6); tr.add(soft_bass(rf*1.5, BEAT*1.4), t0 + 2*BEAT, -.05, .45)
+            if bi % 2 == 1: tr.add(soft_bass(rf*1.68, E*1.4), t0 + 3*BEAT + E, -.05, .3)          # little walk-up
+            tr.add(warm_pad(fr, BAR*1.02), t0, .25, .55)
+            if bi >= 2:
+                for k, (hi, g) in enumerate([(False, .4), (True, .18), (True, .3), (False, .2), (False, .32), (True, .18), (True, .3), (True, .2)]):
+                    tr.add(bongo(hi), t0 + k*E, .35 if hi else .2, g)
+            if bi % 4 == 3 and bi >= 2: tr.add(rainstick(1.8), t0 + 2*BEAT, -.4, .7)
+            if bi % 16 == 9: tr.add(gull(1.0 + .05*(bi % 3)), t0 + BEAT, .7, .12)
+            if mel is None and bi >= 2:      # tine answers: slow broken chords when the tune rests
+                for k, idx in enumerate([0, 1, 2, 1]): tr.add(tine_lead(fr[idx]*2, 1.2), t0 + k*BEAT + (E if k % 2 else 0), .3 if k % 2 else -.2, .4)
+        else:
+            tr.add(soft_bass(rf, 2.4), t0, 0, .6); tr.add(warm_pad(fr, 3.0), t0, .2, .6); tr.add(rainstick(2.0), t0 + .2, -.3, .7)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E + (2.2 if fin else .5)
+                    tr.add(tine_lead(f, L), t0 + p*E, .05, .85)
+                    if ln >= 3 and not fin: tr.add(tine_lead(f*2, .9), t0 + p*E + 2*E, .4, .14)   # soft echo an octave up
+                p += ln
+    return tr.buf

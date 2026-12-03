@@ -124,6 +124,13 @@ def make(out_path, total, seed=1, leads=('harp', 'musicbox'), ambient='none', ke
         if ambient == 'night':   # zachte krekels
             s = np.sin(2*np.pi*4200*t) * (np.sin(2*np.pi*22*t) > .6) * (np.sin(2*np.pi*t/1.3) > 0) * .006
             return np.stack([s, np.roll(s, 3000)], 1)
+        if ambient == 'fire':    # zacht knisperend haardvuur: warme ruis + af en toe een knispertje
+            b, a = butter(2, 220 / (SR/2)); s = filt('fire', b, a, noise) * (.22 + .08*np.sin(2*np.pi*t/7))[:, None] * .35
+            c = np.zeros(n)
+            for _ in range(max(1, n // (SR // 3))):
+                i = rng.integers(0, max(1, n - 400)); m = int(rng.integers(40, 220)); c[i:i+m] += rng.standard_normal(m) * np.exp(-np.arange(m)/40) * rng.uniform(.004, .018)
+            b2, a2 = butter(2, [900/(SR/2), 5000/(SR/2)], 'band'); c = lfilter(b2, a2, c)
+            return s + np.stack([c, np.roll(c, 900) * .7], 1)
         if ambient == 'forest':  # af en toe een vogeltje
             s = np.zeros(n)
             for _ in range(max(1, n // (SR * 6))):
