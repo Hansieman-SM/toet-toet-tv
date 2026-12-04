@@ -3038,3 +3038,140 @@ def oceanabc_long(dur, shift=0):
                     if ln >= 3 and not fin: tr.add(tine_lead(f*2, .9), t0 + p*E + 2*E, .4, .14)   # soft echo an octave up
                 p += ln
     return tr.buf
+
+# ---------- "Cleo the Crane" (episode en21, Toet's Helper Friends, snowy December day by the big Christmas tree):
+# ---------- bouncy 'building site' 6/8 in E-flat, ~ 66 dotted-quarter bpm – steel-pan lead (new: inharmonic pan partials with a
+# ---------- soft stick attack and a gentle shimmer), pizzicato cello bass, woodblock on 1 and 4 + soft shaker on the eighths,
+# ---------- warm string pad, little rising celesta runs when the tune rests (like the hook going up) ----------
+CR_A = [[('G5',2),('F5',1),('D#5',2),('G5',1)], [('A#5',3),('G5',3)], [('G#5',2),('G5',1),('F5',2),('D5',1)], [('D#5',3),('-',3)],
+        [('C5',2),('D#5',1),('G5',2),('C6',1)], [('A#5',3),('G#5',2),('G5',1)], [('F5',2),('G5',1),('G#5',2),('D5',1)], [('D#5',6)]]
+CR_ACH = ['D#','D#','G#','D#','Cm','Gm','A#','D#']
+CR_B = [[('A#4',1),('C5',1),('D5',1),('D#5',1),('F5',1),('G5',1)], [('G#5',3),('G5',3)], [('F5',2),('D#5',1),('D5',2),('A#4',1)], [('C5',3),('-',3)],
+        [('G4',1),('A#4',1),('D#5',1),('G5',1),('A#5',1),('C6',1)], [('A#5',3),('G#5',3)], [('G5',2),('F5',1),('D#5',2),('D5',1)], [('D#5',3),('-',3)]]
+CR_BCH = ['A#','G#','A#','Cm','D#','G#','A#','D#']
+
+def steelpan(f, length):
+    """Steel pan: fundamental + octave + a slightly sharp twelfth, quick stick 'tok', soft shimmer as it rings out."""
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t)*np.exp(-t/.9) + .55*np.sin(2*np.pi*2.0*f*t)*np.exp(-t/.45) + .28*np.sin(2*np.pi*3.02*f*t)*np.exp(-t/.25)
+    s += .12*np.sin(2*np.pi*4.97*f*t)*np.exp(-t/.08)
+    s *= 1 + .08*np.sin(2*np.pi*6.2*t)
+    s += band(rng.standard_normal(n), 800, 3000) * np.exp(-t/.008) * .2
+    return s * np.minimum(t/.003, 1) * np.clip((length - t)/.1, 0, 1) * .3
+
+def pizz_bass(f, length=.6):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.3) * np.sin(2*np.pi*k*f*t) * np.exp(-t*(3 + 2.5*k)) for k in range(1, 6))
+    return s * np.minimum(t/.004, 1) * np.clip((length - t)/.05, 0, 1) * .55
+
+def woodblock(high=False):
+    n = int(.12*SR); t = tt(n); f0 = 1250 if high else 880
+    return (np.sin(2*np.pi*f0*t) + .4*np.sin(2*np.pi*f0*2.7*t)) * np.exp(-t/.025) * .35
+
+def str_pad(freqs, length):
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    for f in freqs:
+        for d in (-.003, 0, .003):
+            ph = 2*np.pi*f*(1 + d)*t + .002*np.sin(2*np.pi*5*t)
+            out += np.sin(ph) + .3*np.sin(2*ph) + .12*np.sin(3*ph)
+    env = np.minimum(t/.5, 1) * np.clip((length - t)/.5, 0, 1)
+    return band(out, 150, 3500) * env / (len(freqs)*3) * .45
+
+def crane_long(dur, shift=0):
+    E = .3; BAR = 6*E
+    tr = Track(dur)
+    CH = {'D#': ('D#2', ['D#4','G4','A#4']), 'G#': ('G#2', ['D#4','G#4','C5']), 'Cm': ('C3', ['D#4','G4','C5']), 'Gm': ('G2', ['D4','G4','A#4']),
+          'A#': ('A#2', ['D4','F4','A#4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(CR_A, CR_ACH), (None, ['D#','G#','Cm','A#','D#','G#','A#','D#']), (CR_B, CR_BCH), (CR_A, CR_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'D#'),(None,'A#')] + body[:nb - 4] + [(CR_A[6], 'A#'), ([('D#6',6)], 'D#')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(pizz_bass(rf, .55), t0, -.05, .7); tr.add(pizz_bass(rf*1.5, .5), t0 + 3*E, -.05, .55)
+            if bi % 2 == 1: tr.add(pizz_bass(rf*2, .35), t0 + 5*E, -.05, .35)
+            tr.add(str_pad(fr, BAR*1.02), t0, .25, .5)
+            if bi >= 2:
+                tr.add(woodblock(False), t0, -.35, .35); tr.add(woodblock(True), t0 + 3*E, .35, .25)
+                for k in range(6): tr.add(shaker(), t0 + k*E, .3, .1 if k % 3 else .16)
+            if mel is None and bi >= 2:      # rising celesta run (the hook goes up)
+                for k, idx in enumerate([0, 1, 2, 0, 1, 2]): tr.add(plate_celesta(fr[idx]*(2 if k < 3 else 4), .6), t0 + k*E, -.2 + k*.1, .4)
+        else:
+            tr.add(pizz_bass(rf, 1.6), t0, 0, .7); tr.add(str_pad(fr, 3.0), t0, .2, .6)
+            for k, f in enumerate(fr): tr.add(plate_celesta(f*2, 2.4), t0 + k*.14, -.3 + k*.3, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E + (2.2 if fin else .45)
+                    tr.add(steelpan(f, L), t0 + p*E, .05, .9)
+                    if ln >= 3 and not fin: tr.add(steelpan(f, .5), t0 + p*E + 1.5*E, -.3, .12)
+                p += ln
+    return tr.buf
+
+# ---------- "10 Cozy Mittens" (learning #27, counting with The Big Four, mittens drying on a line on a snowy afternoon):
+# ---------- cosy 3/4 'woolly waltz' in A, ~ 100 bpm – ocarina lead (new: rounded vessel-flute tone, breath puff and gentle
+# ---------- delayed vibrato), felt piano on beats 2 and 3, soft tuba bass on 1 (new: round brass-ish low tone), brushes,
+# ---------- sleigh-bell shimmer every other bar ----------
+MT_A = [[('E5',2),('A5',1)], [('C#6',2),('B5',1)], [('A5',1),('F#5',1),('A5',1)], [('E5',3)],
+        [('D5',2),('F#5',1)], [('B5',2),('A5',1)], [('G#5',1),('E5',1),('F#5',1)], [('E5',3)],
+        [('E5',2),('A5',1)], [('C#6',2),('E6',1)], [('D6',1),('C#6',1),('B5',1)], [('A5',2),('F#5',1)],
+        [('D5',1),('F#5',1),('A5',1)], [('G#5',2),('B5',1)], [('A5',3)], [('-',3)]]
+MT_ACH = ['A','A','D','A','D','Bm','E','E','A','A','E','F#m','D','E','A','A']
+MT_B = [[('C#6',2),('B5',1)], [('A5',2),('C#6',1)], [('B5',2),('A5',1)], [('F#5',3)],
+        [('D6',2),('C#6',1)], [('B5',2),('D6',1)], [('C#6',3)], [('-',3)],
+        [('A5',1),('B5',1),('C#6',1)], [('D6',2),('B5',1)], [('G#5',1),('A5',1),('B5',1)], [('C#6',2),('A5',1)],
+        [('F#5',1),('G#5',1),('A5',1)], [('B5',2),('E5',1)], [('A5',3)], [('-',3)]]
+MT_BCH = ['F#m','F#m','D','D','Bm','Bm','A','A','A','D','E','A','D','E','A','A']
+
+def ocarina(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .006*np.sin(2*np.pi*5.2*t)*np.clip((t - .25)/.3, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = np.sin(ph) + .08*np.sin(2*ph) + .03*np.sin(3*ph)
+    s += band(rng.standard_normal(n), 900, 3500) * (np.exp(-t/.05)*.25 + .025)
+    env = np.minimum(t/.05, 1) * np.clip((length - t)/.09, 0, 1)
+    return s * env * .3
+
+def soft_tuba(f, length=.7):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.6) * np.sin(2*np.pi*k*f*t) for k in range(1, 6))
+    env = np.minimum(t/.04, 1) * np.exp(-t/.6) * np.clip((length - t)/.08, 0, 1)
+    return band(s, 40, 1200) * env * .5
+
+def mittens_long(dur, shift=0):
+    BEAT = .6; BAR = 3*BEAT
+    tr = Track(dur)
+    CH = {'A': ('A2', ['C#4','E4','A4']), 'D': ('D3', ['D4','F#4','A4']), 'Bm': ('B2', ['D4','F#4','B4']), 'E': ('E2', ['D4','G#4','B4']),
+          'F#m': ('F#2', ['C#4','F#4','A4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(MT_A, MT_ACH), (MT_B, MT_BCH), (None, ['A','D','A','E']*4), (MT_A, MT_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*16, c)); i += 1
+    song = [(None,'A'),(None,'E')] + body[:nb - 4] + [(MT_A[13], 'E'), ([('A5',3)], 'A')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(soft_tuba(rf, .7), t0, -.05, .7)
+            for b in (1, 2): tr.add(felt_chord(fr, .45), t0 + b*BEAT, -.2, .32)
+            if bi >= 2:
+                tr.add(brushes(BAR*.98), t0, .3, .06)
+                if bi % 2 == 0: tr.add(bell_shimmer(), t0 + BEAT, .45, .3)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2]): tr.add(plate_celesta(fr[idx]*2, .8), t0 + k*BEAT, -.3 + k*.3, .4)
+        else:
+            tr.add(soft_tuba(rf, 2.0), t0, 0, .7); tr.add(felt_chord(fr, 2.2), t0, -.2, .35)
+            for k, f in enumerate(fr): tr.add(plate_celesta(f*2, 2.4), t0 + k*.16, -.3 + k*.3, .5)
+            tr.add(bell_shimmer(), t0 + .4, .4, .45)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*BEAT*.92 + (2.0 if fin else .05)
+                    tr.add(ocarina(f, L), t0 + p*BEAT, .05, .9)
+                p += ln
+    return tr.buf
