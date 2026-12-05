@@ -3175,3 +3175,138 @@ def mittens_long(dur, shift=0):
                     tr.add(ocarina(f, L), t0 + p*BEAT, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Who Says Tweet?" (episode en22, The Big Four help Pip the chick find his mama, animal sounds):
+# ---------- bright, bouncy 2/4-feel 'garden stroll' in G, ~ 112 bpm (4/4 bars of eighth notes) – whistle lead (new: soft human
+# ---------- whistle with a little upward scoop on every note and breathy air), banjo-style plucked arpeggios on a ukulele-like
+# ---------- nylon pluck (new: bright short pluck), bouncy upright bass on 1 + 3, soft rim clicks on 2 + 4, a little bird-trill
+# ---------- ornament (new: two-note flute trill) at the end of every 4th bar ----------
+TW_A = [[('D5',2),('G5',2),('B5',2),('A5',2)], [('G5',2),('E5',2),('D5',4)], [('C5',2),('E5',2),('G5',2),('F#5',2)], [('A5',6),('-',2)],
+        [('B5',2),('A5',1),('G5',1),('A5',2),('D6',2)], [('C6',2),('B5',2),('A5',4)], [('G5',2),('B5',2),('A5',2),('F#5',2)], [('G5',6),('-',2)]]
+TW_ACH = ['G','C','Am','D','G','Am','D','G']
+TW_B = [[('E5',2),('G5',2),('C6',3),('B5',1)], [('A5',2),('G5',2),('E5',4)], [('D5',2),('F#5',2),('A5',3),('G5',1)], [('F#5',2),('E5',2),('D5',4)],
+        [('E5',1),('F#5',1),('G5',2),('B5',2),('E6',2)], [('D6',2),('B5',2),('G5',4)], [('A5',2),('C6',2),('B5',2),('A5',2)], [('G5',6),('-',2)]]
+TW_BCH = ['C','Am','D','D','Em','G','D','G']
+
+def whistle_lead(f, length):
+    n = int(length*SR); t = tt(n)
+    scoop = 1 - .04*np.exp(-t/.035)
+    vib = 1 + .007*np.sin(2*np.pi*6.0*t)*np.clip((t - .2)/.25, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*scoop*vib)/SR
+    s = np.sin(ph) + .04*np.sin(2*ph)
+    s += band(rng.standard_normal(n), f*.9, f*1.6) * .08
+    env = np.minimum(t/.03, 1) * np.clip((length - t)/.07, 0, 1) * (1 - .15*np.minimum(t/1.5, 1))
+    return s * env * .28
+
+def bright_pluck(f, length=.35):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k) * np.sin(2*np.pi*k*f*t) * np.exp(-t*(6 + 5*k)) for k in range(1, 7))
+    return s * np.minimum(t/.002, 1) * np.clip((length - t)/.04, 0, 1) * .35
+
+def trill(f, length=.5):
+    out = np.zeros(int(length*SR)); seg = int(.06*SR)
+    for k in range(int(length/.06)):
+        g = f * (2**(2/12) if k % 2 else 1); n = seg; t = tt(n)
+        out[k*seg:k*seg+n] += np.sin(2*np.pi*g*t) * np.sin(np.pi*t/.06) * (1 - k*.06/length)
+    return out * .16
+
+def rim_click():
+    n = int(.05*SR); t = tt(n)
+    return band(rng.standard_normal(n), 1800, 6000) * np.exp(-t/.008) * .5
+
+def ribbit():
+    out = np.zeros(int(.9*SR))
+    for d in (0, .36):
+        n = int(.24*SR); t = tt(n)
+        f0 = fcurve([(0, 190), (.24, 150)], n)
+        s = osc(f0, 'saw') * (.6 + .4*np.sign(np.sin(2*np.pi*28*t)))
+        s = band(s, 250, 2200) * np.minimum(t/.01, 1) * np.clip((.24 - t)/.05, 0, 1)
+        i = int(d*SR); out[i:i+n] += s
+    return out * .7
+NAMED.update({'ribbit': ribbit})
+
+def tweet_long(dur, shift=0):
+    BEAT = .535; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'G': ('G2', ['G3','B3','D4']), 'C': ('C3', ['G3','C4','E4']), 'Am': ('A2', ['A3','C4','E4']), 'D': ('D3', ['F#3','A3','D4']),
+          'Em': ('E3', ['G3','B3','E4'])}
+    FIFTH = {'G': 'D3', 'C': 'G2', 'Am': 'E3', 'D': 'A2', 'Em': 'B2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(TW_A, TW_ACH), (TW_B, TW_BCH), (None, ['G','Em','C','D','G','Em','Am','D']), (TW_A, TW_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'G'),(None,'D')] + body[:nb - 4] + [(TW_A[6], 'D'), ([('G5',8)], 'G')]
+    last = len(song) - 1
+    ROLL = [0, 1, 2, 1, 0, 2, 1, 2]
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(upright(freq(root, shift), .45), t0, -.05, .55); tr.add(upright(freq(FIFTH[ch], shift), .45), t0 + 2*BEAT, -.05, .5)
+            for k, idx in enumerate(ROLL): tr.add(bright_pluck(fr[idx]*2, .32), t0 + k*E, -.35 + (k % 3)*.2, .2 if mel else .3)
+            if bi >= 2:
+                tr.add(rim_click(), t0 + BEAT, .35, .25); tr.add(rim_click(), t0 + 3*BEAT, .35, .25)
+                for k in range(8): tr.add(shaker(), t0 + k*E, .3, .06 if k % 2 else .1)
+            if bi >= 2 and bi % 4 == 3: tr.add(trill(fr[2]*4, .5), t0 + 3*BEAT + E*.5, .5, .5)
+        else:
+            tr.add(upright(freq(root, shift), 1.6), t0, 0, .6)
+            for k, f in enumerate(fr): tr.add(bright_pluck(f*2, 1.4), t0 + k*.07, -.2 + k*.2, .35)
+            tr.add(trill(fr[2]*4, .8), t0 + .5, .5, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*.9 + (1.6 if fin else 0)
+                    tr.add(whistle_lead(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
+
+# ---------- "Find the Match! Winter Pairs" (learning #28, Can You Find It? with The Big Four at a pink winter dusk):
+# ---------- gentle 4/4 'snow-globe stroll' in F, ~ 92 bpm – harmonium lead (new: reed-organ tone with a soft bellows swell and a
+# ---------- slow tremolo), harp arpeggios in eighths, soft bass on 1 + 3, brushes, sleigh-bell shimmer every 4th bar ----------
+PR_A = [[('C5',2),('F5',2),('A5',3),('G5',1)], [('F5',2),('E5',2),('C5',4)], [('D5',2),('F5',2),('A#5',3),('A5',1)], [('G5',6),('-',2)],
+        [('A5',2),('C6',2),('A5',2),('F5',2)], [('A#5',3),('A5',1),('G5',4)], [('E5',2),('G5',2),('A#5',2),('E5',2)], [('F5',6),('-',2)]]
+PR_ACH = ['F','C','A#','C','F','A#','C','F']
+PR_B = [[('A5',3),('A#5',1),('C6',4)], [('A#5',2),('A5',2),('G5',4)], [('G5',3),('A5',1),('A#5',4)], [('A5',2),('G5',2),('F5',4)],
+        [('D5',2),('F5',2),('A5',2),('D6',2)], [('C6',3),('A#5',1),('A5',4)], [('G5',2),('A5',2),('A#5',2),('E5',2)], [('F5',6),('-',2)]]
+PR_BCH = ['F','Gm','C','F','Dm','F','C','F']
+
+def harmonium(f, length):
+    n = int(length*SR); t = tt(n)
+    trem = 1 + .06*np.sin(2*np.pi*5.5*t)
+    s = sum(((1/k) if k % 2 else (.6/k)) * np.sin(2*np.pi*k*f*t) for k in range(1, 9))
+    s = band(s, 120, 4200)
+    env = np.minimum(t/.12, 1) * np.clip((length - t)/.12, 0, 1) * (1 + .12*np.minimum(t/.6, 1))
+    return s * env * trem * .16
+
+def pairs_long(dur, shift=0):
+    BEAT = .65; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'F': ('F2', ['F3','A3','C4']), 'C': ('C3', ['E3','G3','C4']), 'A#': ('A#2', ['F3','A#3','D4']), 'Gm': ('G2', ['G3','A#3','D4']),
+          'Dm': ('D3', ['F3','A3','D4'])}
+    FIFTH = {'F': 'C3', 'C': 'G2', 'A#': 'F2', 'Gm': 'D3', 'Dm': 'A2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PR_A, PR_ACH), (PR_B, PR_BCH), (None, ['F','Dm','A#','C','F','Dm','Gm','C']), (PR_A, PR_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'F'),(None,'C')] + body[:nb - 4] + [(PR_A[6], 'C'), ([('F5',8)], 'F')]
+    last = len(song) - 1
+    ARP = [0, 1, 2, 1, 0, 1, 2, 1]
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(soft_bass(freq(root, shift), BEAT*1.8), t0, -.05, .6); tr.add(soft_bass(freq(FIFTH[ch], shift), BEAT*1.8), t0 + 2*BEAT, -.05, .55)
+            for k, idx in enumerate(ARP): tr.add(harp_note(fr[idx]*2, .9), t0 + k*E, -.3 + (k % 2)*.5, .22 if mel else .32)
+            if bi >= 2: tr.add(brushes(BAR*.98), t0, .3, .06)
+            if bi >= 2 and bi % 4 == 0: tr.add(jingle(), t0 + BEAT, .45, .25)
+        else:
+            tr.add(soft_bass(freq(root, shift), 2.0), t0, 0, .6)
+            for k, f in enumerate(fr): tr.add(harp_note(f*2, 2.2), t0 + k*.1, -.3 + k*.3, .4)
+            tr.add(jingle(), t0 + .3, .45, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*.95 + (1.8 if fin else .04)
+                    tr.add(harmonium(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
