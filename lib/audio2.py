@@ -3310,3 +3310,62 @@ def pairs_long(dur, shift=0):
                     tr.add(harmonium(f, L), t0 + p*E, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Farm ABC" (learning #29, Little Truck Toet on a snowy winter farm): calm 6/8 'barn dance' in D, dotted quarter = .6 s –
+# ---------- hammered-dulcimer lead (new: doubled, slightly detuned metallic strings with a soft hammer tick), boom-chick pizzicato bass
+# ---------- + soft nylon chord plucks, a quiet shaker on the eighths, and a tiny far-away cowbell tinkle (new) every 4th bar ----------
+FA_A = [[('A4',2),('D5',1),('F#5',2),('E5',1)], [('D5',2),('B4',1),('A4',3)], [('G4',2),('B4',1),('D5',2),('C#5',1)], [('E5',3),('-',3)],
+        [('F#5',2),('A5',1),('B5',2),('A5',1)], [('G5',2),('E5',1),('C#5',3)], [('D5',2),('F#5',1),('E5',2),('C#5',1)], [('D5',3),('-',3)]]
+FA_ACH = ['D','G','G','A','Bm','A','A','D']
+FA_B = [[('B4',2),('D5',1),('G5',2),('F#5',1)], [('E5',2),('D5',1),('B4',3)], [('A4',2),('C#5',1),('E5',2),('D5',1)], [('C#5',3),('A4',3)],
+        [('D5',2),('F#5',1),('A5',2),('B5',1)], [('A5',2),('F#5',1),('D5',3)], [('E5',2),('G5',1),('F#5',2),('E5',1)], [('D5',3),('-',3)]]
+FA_BCH = ['G','Em','A','A','D','Bm','A','D']
+
+def dulcimer(f, length=1.2):
+    n = int(length*SR); t = tt(n); s = np.zeros(n)
+    for det in (1.0, 1.0012):
+        s += sum((1/k**1.1) * np.sin(2*np.pi*k*f*det*(1 + .0006*k*k)*t) * np.exp(-t*(2.2 + 1.8*k)) for k in range(1, 7))
+    s += band(rng.standard_normal(n), 2500, 7000) * np.exp(-t/.004) * .25
+    return s * np.minimum(t/.0015, 1) * np.clip((length - t)/.06, 0, 1) * .2
+
+def cowbell_soft():
+    n = int(.9*SR); t = tt(n)
+    s = np.sin(2*np.pi*562*t) + .7*np.sin(2*np.pi*843*t) + .2*np.sin(2*np.pi*1310*t)*np.exp(-t/.05)
+    return band(s, 300, 3000) * np.minimum(t/.003, 1) * np.exp(-t/.28) * .22
+NAMED.update({'cowbell': cowbell_soft})
+
+def farmabc_long(dur, shift=0):
+    BEAT = .6; E = BEAT/3; BAR = 2*BEAT
+    tr = Track(dur)
+    CH = {'D': ('D3', ['D4','F#4','A4']), 'G': ('G2', ['D4','G4','B4']), 'A': ('A2', ['C#4','E4','A4']), 'Bm': ('B2', ['D4','F#4','B4']),
+          'Em': ('E3', ['E4','G4','B4'])}
+    FIFTH = {'D': 'A2', 'G': 'D3', 'A': 'E3', 'Bm': 'F#3', 'Em': 'B2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(FA_A, FA_ACH), (FA_B, FA_BCH), (None, ['D','G','A','D','Bm','G','A','D']), (FA_A, FA_ACH)]
+    while len(body) < nb - 4:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'D'),(None,'A')] + body[:nb - 4] + [(FA_A[6], 'A'), ([('D5',6)], 'D')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(pizz_bass(freq(root, shift), .55), t0, -.05, .75); tr.add(pizz_bass(freq(FIFTH[ch], shift), .5), t0 + BEAT, -.05, .65)
+            for e in (1, 2, 4, 5): tr.add(pluck(fr, .4), t0 + e*E, .25, .16 if e in (2, 5) else .1)
+            if bi >= 2:
+                for e in range(6): tr.add(shaker(), t0 + e*E, .4, .1 if e % 3 == 0 else .05)
+                if bi % 4 == 3: tr.add(cowbell_soft(), t0 + 4*E, -.5, .35)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(dulcimer(fr[idx]*2, .7), t0 + k*E, -.3 + (k % 3)*.3, .32)
+        else:
+            tr.add(pizz_bass(freq(root, shift), 1.6), t0, 0, .75); tr.add(pluck(fr, 2.0), t0, .2, .3)
+            for k, f in enumerate(fr): tr.add(dulcimer(f*2, 2.4), t0 + k*.12, -.3 + k*.3, .26)
+            tr.add(cowbell_soft(), t0 + .5, -.5, .35)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = max(.9, ln*E*1.6) + (1.8 if fin else 0)
+                    tr.add(dulcimer(f, L), t0 + p*E, .05, .5 if fin else .75)
+                    if ln >= 2: tr.add(dulcimer(f, .5), t0 + (p + ln - 1)*E, .1, .25)   # soft re-strike, dulcimer style
+                p += ln
+    return tr.buf
