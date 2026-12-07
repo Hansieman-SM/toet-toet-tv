@@ -3369,3 +3369,69 @@ def farmabc_long(dur, shift=0):
                     if ln >= 2: tr.add(dulcimer(f, .5), t0 + (p + ln - 1)*E, .1, .25)   # soft re-strike, dulcimer style
                 p += ln
     return tr.buf
+
+# ---------- "10 Gingerbread Cookies" (learning #30, counting with The Big Four, cookies hop out of a little oven at pink dusk):
+# ---------- cosy 4/4 'bakery stroll' in B-flat, ~ 96 bpm – FM bell lead (new: two-operator FM bell/e-piano tone with a soft
+# ---------- metallic shimmer), felt piano on the off-beats, round upright bass on 1 + 3 with a walking passing note, brushes,
+# ---------- wooden-spoon taps on a mixing bowl (new) on 2 + 4 every other bar, oven-timer ding (new) at the very end ----------
+GB_A = [[('F5',2),('A#5',2),('D6',3),('C6',1)], [('A#5',2),('G5',2),('F5',4)], [('D#5',2),('G5',2),('C6',3),('A#5',1)], [('A5',6),('-',2)],
+        [('F5',2),('A#5',2),('D6',2),('F6',2)], [('D#6',2),('D6',2),('C6',4)], [('A#5',2),('C6',2),('A5',2),('C6',2)], [('A#5',6),('-',2)]]
+GB_ACH = ['A#','Gm','D#','F','A#','Cm','F','A#']
+GB_B = [[('D6',3),('C6',1),('A#5',2),('G5',2)], [('A5',4),('F5',4)], [('G5',2),('A#5',2),('D#6',3),('D6',1)], [('C6',6),('-',2)],
+        [('A#5',2),('A5',2),('G5',2),('A#5',2)], [('A5',3),('G5',1),('F5',4)], [('G5',2),('A5',2),('A#5',2),('C6',2)], [('D6',6),('-',2)]]
+GB_BCH = ['Gm','Dm','D#','F','Gm','Dm','Cm','F']
+
+def fm_bell(f, length):
+    n = int(length*SR); t = tt(n)
+    idx = 2.2*np.exp(-t/.35) + .3
+    s = np.sin(2*np.pi*f*t + idx*np.sin(2*np.pi*f*2.0*t)) + .25*np.sin(2*np.pi*f*3.5*t)*np.exp(-t/.12)
+    env = np.minimum(t/.003, 1) * np.exp(-t/(.55 + .25*min(length, 2))) * np.clip((length - t)/.06, 0, 1)
+    return s * env * .26
+
+def spoon_tap(high=False):
+    n = int(.25*SR); t = tt(n); f = 1180 if high else 920
+    s = np.sin(2*np.pi*f*t) + .5*np.sin(2*np.pi*f*2.71*t)*np.exp(-t/.03) + band(rng.standard_normal(n), 1500, 6000)*np.exp(-t/.006)*.4
+    return s * np.minimum(t/.001, 1) * np.exp(-t/.07) * .22
+
+def oven_ding():
+    n = int(2.2*SR); t = tt(n)
+    s = np.sin(2*np.pi*1568*t) + .4*np.sin(2*np.pi*1568*2.76*t)*np.exp(-t/.2) + .2*np.sin(2*np.pi*1568*5.4*t)*np.exp(-t/.06)
+    return s * np.minimum(t/.002, 1) * np.exp(-t/.7) * .2
+NAMED.update({'spoontap': spoon_tap, 'ovending': oven_ding})
+
+def gingerbread_long(dur, shift=0):
+    BEAT = .625; BAR = 4*BEAT; E = BEAT/2
+    tr = Track(dur)
+    CH = {'A#': ('A#2', ['D4','F4','A#4']), 'Gm': ('G2', ['D4','G4','A#4']), 'D#': ('D#3', ['D#4','G4','A#4']), 'F': ('F2', ['C4','F4','A4']),
+          'Cm': ('C3', ['C4','D#4','G4']), 'Dm': ('D3', ['D4','F4','A4'])}
+    PASS = {'A#': 'C3', 'Gm': 'A2', 'D#': 'F3', 'F': 'G2', 'Cm': 'D3', 'Dm': 'E3'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(GB_A, GB_ACH), (GB_B, GB_BCH), (None, ['A#','Gm','Cm','F','A#','D#','F','A#']), (GB_A, GB_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'A#'),(None,'F')] + body[:nb - 3] + [([('A#5',8)], 'A#')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(upright(rf, 1.1), t0, -.05, .8); tr.add(upright(rf*1.5, .5), t0 + 2*BEAT, -.05, .65)
+            tr.add(upright(freq(PASS[ch], shift), .5), t0 + 3*BEAT + E, -.05, .45)
+            for b in range(4): tr.add(felt_chord(fr, .4), t0 + b*BEAT + E, -.25, .26)
+            if bi >= 2:
+                tr.add(brushes(BAR*.98), t0, .3, .07)
+                if bi % 2 == 1:
+                    for b in (1, 3): tr.add(spoon_tap(b == 3), t0 + b*BEAT, .45, .5)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1, 0, 2]): tr.add(fm_bell(fr[idx]*2, .9), t0 + k*E, -.3 + (k % 3)*.3, .3)
+        else:
+            tr.add(upright(rf, 2.4), t0, 0, .8); tr.add(felt_chord(fr, 2.4), t0, -.25, .32)
+            for k, f in enumerate(fr): tr.add(fm_bell(f*2, 2.6), t0 + k*.14, -.3 + k*.3, .32)
+            tr.add(oven_ding(), t0 + 1.2, .3, .5)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.1 + (2.2 if fin else .4)
+                    tr.add(fm_bell(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
