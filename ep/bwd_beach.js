@@ -66,6 +66,7 @@ function lerpN(a, b, k) { return a + (b - a) * k; }
 // 3. sand castle with three towers, a door with a face and a waving flag
 function sandCastle(t) {
   const fw = per(t, 40);
+  x.translate(0, 44);   // keep the flag well inside the frame
   // flag on the middle tower
   x.beginPath(); x.moveTo(0, -150); x.lineTo(0, -214); line(6);
   x.beginPath(); x.moveTo(0, -212); for (let k = 0; k <= 8; k++) x.lineTo(k * 9, -212 + Math.sin(k * .8 + fw * 3) * 5 + k * 1.5); for (let k = 8; k >= 0; k--) x.lineTo(k * 9, -186 + Math.sin(k * .8 + fw * 3) * 5); x.closePath(); fill(); outline(4);
@@ -253,7 +254,7 @@ const TDY = +(process.env.THUMBDY || 0);   // thumbnail only: move the figure do
 const up = f => t => { x.translate(0, -24 + TDY); f(t); };
 L.scene({
   seed: 3535,
-  figs: [[up(scallop), .86, 'sway'], [up(spiralShell), .86, 'sway'], [up(sandCastle), .84, 'sway'], [up(bucketSpade), .86, 'sway'], [up(seagull), .82, 'fly'],
+  figs: [[up(scallop), .86, 'sway'], [up(spiralShell), .86, 'sway'], [up(sandCastle), .72, 'sway'], [up(bucketSpade), .86, 'sway'], [up(seagull), .82, 'fly'],
          [up(beachBall), .86, 'sway'], [up(sunHat), .82, 'sway'], [up(wave), .84, 'sway'], [up(umbrella), .84, 'sway'], [up(sailboat), .84, 'sway']],
   bg, end: up(sleepyEnd), scale: 1.3,
 });
