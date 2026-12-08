@@ -255,6 +255,6 @@ const up = f => t => { x.translate(0, -24 + TDY); f(t); };
 L.scene({
   seed: 3535,
   figs: [[up(scallop), .86, 'sway'], [up(spiralShell), .86, 'sway'], [up(sandCastle), .72, 'sway'], [up(bucketSpade), .86, 'sway'], [up(seagull), .82, 'fly'],
-         [up(beachBall), .86, 'sway'], [up(sunHat), .82, 'sway'], [up(wave), .84, 'sway'], [up(umbrella), .84, 'sway'], [up(sailboat), .84, 'sway']],
+         [up(beachBall), .86, 'sway'], [up(sunHat), .82, 'sway'], [up(wave), .84, 'sway'], [up(umbrella), .84, 'sway'], [up(sailboat), .74, 'sway']],
   bg, end: up(sleepyEnd), scale: 1.3,
 });

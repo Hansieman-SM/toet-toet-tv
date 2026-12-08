@@ -1,6 +1,7 @@
 #!/bin/bash
 # Daily B&W sensory #34 (90 min): Sea Shells and Beach – ep/bwd_beach.js (white beach figures with happy faces on black: scallop shell
 # Re-render 2026-12-07: QC showed the sand-castle flag touching the top edge – castle drawn smaller and lower.
+# Re-render 2026-12-08: QC of the release showed the sailboat flag only ~28 px from the top edge at its highest bob – sailboat scale .84 -> .74.
 # opening so a smiling pearl peeks out, upright spiral shell rocking with ripple rings, sand castle with a waving flag and a door with a
 # face, striped bucket with a spade digging and tipping out sand, seagull gliding and flapping, striped beach ball bouncing with squash,
 # sun hat with a bow and fluttering ribbon tails, smiling curling wave with foam bubbles, striped beach umbrella with a sun peeking from
