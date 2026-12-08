@@ -3435,3 +3435,60 @@ def gingerbread_long(dur, shift=0):
                     tr.add(fm_bell(f, L), t0 + p*E, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Iggy the Ice Machine" (episode en23, Toet's Helper Friends on a frozen pond): gliding 3/4 'skating waltz' in D,
+# ---------- dotted-half = 1.5 s – koto-style plucked lead (new: bright plucked string with a little pitch 'press' at the onset),
+# ---------- tuba-like bass on beat 1, nylon chord strums + soft hand-claps (new) on beats 2 + 3, an ice-bell glint every 4th bar ----------
+IG_A = [[('A4',2),('D5',2),('F#5',2)], [('A5',4),('F#5',2)], [('G5',2),('F#5',2),('E5',2)], [('E5',6)],
+        [('E5',2),('G5',2),('B5',2)], [('A5',4),('G5',2)], [('F#5',2),('E5',2),('C#5',2)], [('D5',6)]]
+IG_ACH = ['D','D','A','A','Em','A','A','D']
+IG_B = [[('B4',2),('D5',2),('G5',2)], [('B5',4),('A5',2)], [('A5',2),('F#5',2),('D5',2)], [('F#5',4),('-',2)],
+        [('E5',2),('G5',2),('B5',2)], [('A5',3),('G5',1),('F#5',2)], [('E5',2),('C#5',2),('A4',2)], [('D5',6)]]
+IG_BCH = ['G','G','D','D','Em','D','A','D']
+
+def koto_lead(f, length):
+    n = int(length*SR); t = tt(n)
+    bend = 1 + .012*np.exp(-t/.04)
+    ph = 2*np.pi*f*np.cumsum(bend)/SR
+    s = sum((1/k) * np.sin(k*ph) * np.exp(-t*(1.4 + 1.3*k)) for k in range(1, 8))
+    s += band(rng.standard_normal(n), 1800, 6000) * np.exp(-t/.005) * .3
+    return s * np.minimum(t/.002, 1) * np.clip((length - t)/.08, 0, 1) * .24
+
+def soft_clap():
+    n = int(.22*SR); t = tt(n); nz = band(rng.standard_normal(n), 900, 3500); env = np.zeros(n)
+    for d in (0, .009, .018):
+        m = t >= d; env[m] += np.exp(-(t[m] - d)/(.006 if d < .018 else .05))
+    return nz * env * .12
+NAMED.update({'clap': soft_clap})
+
+def iggy_long(dur, shift=0):
+    BEAT = .5; E = BEAT/2; BAR = 3*BEAT
+    tr = Track(dur)
+    CH = {'D': ('D3', ['D4','F#4','A4']), 'A': ('A2', ['C#4','E4','A4']), 'Em': ('E3', ['E4','G4','B4']), 'G': ('G2', ['D4','G4','B4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(IG_A, IG_ACH), (IG_B, IG_BCH), (None, ['D','G','A','D','Em','G','A','D']), (IG_A, IG_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'D'),(None,'A')] + body[:nb - 3] + [([('D5',6)], 'D')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(tuba(rf, 1.0), t0, -.05, .45)
+            for b in (1, 2): tr.add(nylon(fr, .45), t0 + b*BEAT, .25, .3)
+            if bi >= 2:
+                for b in (1, 2): tr.add(soft_clap(), t0 + b*BEAT, .35, .5)
+                if bi % 4 == 3: tr.add(celesta(fr[2]*4, 1.4), t0 + 2*BEAT + E, .5, .18)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(koto_lead(fr[idx]*2, .6), t0 + k*E, -.3 + (k % 3)*.3, .28)
+        else:
+            tr.add(tuba(rf, 2.0), t0, 0, .45); tr.add(nylon(fr, 2.2), t0, .2, .35)
+            tr.add(celesta(fr[2]*4, 2.0), t0 + .4, .5, .22)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.4 + (2.0 if fin else .3)
+                    tr.add(koto_lead(f, L), t0 + p*E, .05, .85)
+                p += ln
+    return tr.buf
