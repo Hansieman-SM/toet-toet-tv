@@ -3492,3 +3492,87 @@ def iggy_long(dur, shift=0):
                     tr.add(koto_lead(f, L), t0 + p*E, .05, .85)
                 p += ln
     return tr.buf
+
+# ---------- "Find the Missing Piece!" (learn31, Can You Find It? winter puzzles with Little Truck Toet): gentle 6/8 'thinking' tune
+# ---------- in A, dotted quarter = .75 s – tine-glock lead (new: kalimba tine doubled with a glockenspiel shimmer an octave up),
+# ---------- pizzicato string section on the off-eighths (new: detuned 3-voice pizz with a wooden body), pizzicato bass, warm pad,
+# ---------- a soft low woodblock tock now and then; sfx: 'pztock' (pause), 'pzslide' (piece slides), 'pzclick' (piece clicks in) ----------
+PZ_A = [[('E5',2),('A5',1),('C#6',3)], [('B5',2),('A5',1),('E5',3)], [('F#5',2),('A5',1),('D6',3)], [('C#6',3),('B5',3)],
+        [('A5',2),('C#6',1),('E6',3)], [('D6',2),('C#6',1),('B5',3)], [('A5',2),('B5',1),('G#5',2),('B5',1)], [('A5',6)]]
+PZ_ACH = ['A','E','D','E','A','D','E','A']
+PZ_B = [[('F#5',3),('E5',2),('C#5',1)], [('D5',2),('F#5',1),('A5',3)], [('E5',3),('G#5',2),('B5',1)], [('A5',3),('-',3)],
+        [('F#5',2),('A5',1),('D6',2),('C#6',1)], [('B5',3),('A5',2),('F#5',1)], [('E5',2),('G#5',1),('B5',2),('D6',1)], [('C#6',3),('A5',3)]]
+PZ_BCH = ['F#m','D','E','A','D','Bm','E','A']
+
+def tine_glock(f, length):
+    n = int(length*SR); t = tt(n)
+    tine = np.sin(2*np.pi*f*t)*np.exp(-t/.9) + .3*np.sin(2*np.pi*5.4*f*t)*np.exp(-t/.04)
+    shim = .22*np.sin(2*np.pi*2*f*t)*np.exp(-t/.6) + .08*np.sin(2*np.pi*2*2.76*f*t)*np.exp(-t/.12)
+    click = band(rng.standard_normal(n), 2500, 8000) * np.exp(-t/.004) * .06
+    return (tine + shim + click) * np.minimum(t/.002, 1) * np.clip((length - t)/.08, 0, 1) * .32
+
+def pizz_section(freqs, length=.4):
+    n = int(length*SR); out = np.zeros(n)
+    for j, f in enumerate(freqs):
+        for v, d in enumerate((-.004, 0, .005)):
+            off = int((.004*v + .003*j)*SR); m = n - off
+            if m <= 0: continue
+            t = tt(m); ff = f*(1 + d)
+            s = sum((1/k**1.5) * np.sin(2*np.pi*k*ff*t) * np.exp(-t*(6 + 4*k)) for k in range(1, 5))
+            out[off:] += s * np.minimum(t/.003, 1)
+    t = tt(n)
+    out += band(rng.standard_normal(n), 300, 1200) * np.exp(-t/.01) * .15
+    return out * np.clip((length - t)/.04, 0, 1) / (len(freqs)*3) * .7
+
+def pz_tock():
+    n = int(.15*SR); t = tt(n); f0 = 620
+    return (np.sin(2*np.pi*f0*t) + .35*np.sin(2*np.pi*f0*1.9*t)*np.exp(-t/.012)) * np.minimum(t/.0008, 1) * np.exp(-t/.035) * .32
+
+def pz_slide():
+    n = int(1.0*SR); t = tt(n)
+    env = np.sin(np.pi*np.clip(t/1.0, 0, 1))**2
+    return band(rng.standard_normal(n), 700, 2600) * env * .07
+
+def pz_click():
+    n = int(.9*SR); t = tt(n); out = np.zeros(n)
+    for d, g in ((0, 1.0), (.035, .7)):
+        m = t >= d; td = t[m] - d
+        out[m] += (band(rng.standard_normal(m.sum()), 1500, 6000)*np.exp(-td/.004)*.5 + np.sin(2*np.pi*1400*td)*np.exp(-td/.012)*.5) * g
+    out += np.sin(2*np.pi*np.cumsum(160 + 60*np.exp(-t/.02))/SR) * np.exp(-t/.05) * .45
+    m = t >= .08; td = t[m] - .08
+    out[m] += (np.sin(2*np.pi*2637*td) + .3*np.sin(2*np.pi*2637*2.76*td)*np.exp(-td/.08)) * np.exp(-td/.35) * .12
+    return out * .35
+NAMED.update({'pztock': pz_tock, 'pzslide': pz_slide, 'pzclick': pz_click})
+
+def puzzle_long(dur, shift=0):
+    E = .25; BEAT = 3*E; BAR = 6*E
+    tr = Track(dur)
+    CH = {'A': ('A2', ['C#4','E4','A4']), 'E': ('E2', ['B3','E4','G#4']), 'D': ('D3', ['D4','F#4','A4']),
+          'F#m': ('F#2', ['C#4','F#4','A4']), 'Bm': ('B2', ['B3','D4','F#4'])}
+    FIFTH = {'A': 'E3', 'E': 'B2', 'D': 'A2', 'F#m': 'C#3', 'Bm': 'F#2'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(PZ_A, PZ_ACH), (None, ['A','F#m','D','E','A','F#m','D','E']), (PZ_B, PZ_BCH), (PZ_A, PZ_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'A'),(None,'E')] + body[:nb - 3] + [([('A5',6)], 'A')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(pizz_bass(rf, .7), t0, -.05, .75); tr.add(pizz_bass(freq(FIFTH[ch], shift), .6), t0 + BEAT, -.05, .55)
+            for e in (1, 2, 4, 5): tr.add(pizz_section(fr, .35), t0 + e*E, .25, .5 if e in (1, 4) else .38)
+            if bi % 2 == 0: tr.add(warm_pad(fr, 2*BAR + .4), t0, -.2, .22)
+            if bi >= 2 and bi % 2 == 1: tr.add(pz_tock(), t0 + 5*E, .4, .3)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 2, 1, 2, 0, 1]): tr.add(tine_glock(fr[idx]*2, .7), t0 + k*E, -.35 + (k % 3)*.35, .26)
+        else:
+            tr.add(pizz_bass(rf, 2.0), t0, 0, .75); tr.add(warm_pad(fr, 3.0), t0, -.2, .3)
+            for k, f in enumerate(fr): tr.add(tine_glock(f*2, 2.6), t0 + k*.16, -.3 + k*.3, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.3 + (2.4 if fin else .35)
+                    tr.add(tine_glock(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
