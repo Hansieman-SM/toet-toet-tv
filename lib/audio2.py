@@ -3576,3 +3576,115 @@ def puzzle_long(dur, shift=0):
                     tr.add(tine_glock(f, L), t0 + p*E, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Sorry, Nico!" (episode en24, The Big Four, snowman + saying sorry): warm gentle 4/4 in F, beat = .62 s –
+# ---------- chalumeau clarinet lead (new: low woody clarinet, odd harmonics, breath + slow delayed vibrato), fingerpicked
+# ---------- steel-string guitar (new: bright pick, inharmonic partials that darken as they ring), bowed cello bass (new),
+# ---------- soft brush swishes on 2 + 4; a tender D-minor passage for the sad part (sparser, quarter-note picking, long cello)
+# ---------- and a brighter return; sfx: 'crunch' (snow steps), 'poof' (snow puff), 'roll' (snowball rolling) ----------
+SR_A = [[('C5',2),('F5',2),('A5',3),('G5',1)], [('F5',2),('E5',2),('D5',2),('C5',2)], [('D5',2),('E5',2),('F5',2),('G5',2)], [('A5',6),('-',2)],
+        [('A5',2),('C6',2),('A5',2),('F5',2)], [('G5',3),('F5',1),('E5',2),('G5',2)], [('F5',2),('A5',2),('G5',2),('E5',2)], [('F5',6),('-',2)]]
+SR_ACH = ['F','Dm','Bb','F','F','C','C','F']
+SR_B = [[('A5',3),('A#5',1),('C6',4)], [('D6',2),('C6',2),('A#5',2),('A5',2)], [('G5',3),('A5',1),('A#5',4)], [('A5',6),('-',2)],
+        [('F5',2),('G5',2),('A5',2),('C6',2)], [('A#5',3),('A5',1),('G5',4)], [('E5',2),('G5',2),('A#5',2),('E5',2)], [('F5',6),('-',2)]]
+SR_BCH = ['F','Bb','Gm','F','F','Gm','C','F']
+SR_SAD = [[('A4',4),('D5',4)], [('F5',4),('E5',2),('D5',2)], [('E5',4),('C5',4)], [('D5',6),('-',2)],
+          [('F5',3),('E5',1),('D5',4)], [('C5',3),('D5',1),('E5',4)], [('F5',2),('E5',2),('D5',2),('C#5',2)], [('D5',6),('-',2)]]
+SR_SADCH = ['Dm','Bb','C','Dm','Bb','C','A','Dm']
+
+def sr_clarinet(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .005*np.sin(2*np.pi*4.8*t)*np.clip((t - .3)/.4, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = np.sin(ph) + .42*np.sin(3*ph) + .2*np.sin(5*ph) + .08*np.sin(7*ph) + .05*np.sin(2*ph)
+    s += band(rng.standard_normal(n), 1200, 4000) * (np.exp(-t/.06)*.18 + .02)
+    env = np.minimum(t/.06, 1) * np.clip((length - t)/.12, 0, 1) * (1 - .15*np.minimum(t/1.5, 1))
+    return band(s, 120, 5000) * env * .22
+
+def steel_pick(f, length=.9):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.1) * np.sin(2*np.pi*k*f*(1 + .0007*k*k)*t) * np.exp(-t*(1.6 + 1.1*k)) for k in range(1, 9))
+    s += band(rng.standard_normal(n), 2500, 7000) * np.exp(-t/.003) * .25
+    return s * np.minimum(t/.0015, 1) * np.clip((length - t)/.06, 0, 1) * .3
+
+def sr_cello(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .004*np.sin(2*np.pi*5.0*t)*np.clip((t - .2)/.4, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = sum((1/k) * np.sin(k*ph) for k in range(1, 9))
+    s += band(rng.standard_normal(n), 300, 2000) * .03
+    env = np.minimum(t/.14, 1) * np.clip((length - t)/.2, 0, 1)
+    return band(s, 40, 1800) * env * .3
+
+def sr_brush():
+    n = int(.32*SR); t = tt(n)
+    return band(rng.standard_normal(n), 1500, 7000) * np.minimum(t/.03, 1) * np.exp(-t/.09) * .1
+
+def snow_crunch():
+    n = int(.22*SR); t = tt(n); out = np.zeros(n)
+    for d in (0, .025, .05, .08):
+        m = t >= d; td = t[m] - d
+        out[m] += band(rng.standard_normal(m.sum()), 600, 5000) * np.exp(-td/.018) * (1 - d*6)
+    out += band(rng.standard_normal(n), 150, 600) * np.exp(-t/.03) * .4
+    return out * .4
+
+def snow_poof():
+    n = int(1.4*SR); t = tt(n)
+    whump = np.sin(2*np.pi*np.cumsum(70 + 50*np.exp(-t/.05))/SR) * np.exp(-t/.12)
+    hiss = band(rng.standard_normal(n), 300, 3000) * np.minimum(t/.02, 1) * np.exp(-t/.35)
+    sparkle = sum(np.sin(2*np.pi*f*np.clip(t - d, 0, None)) * np.exp(-np.clip(t - d, 0, None)/.25) * (t >= d)
+                  for f, d in ((2093, .25), (2637, .38), (3136, .5))) * .08
+    return (whump * .7 + hiss * .5 + sparkle) * .6
+
+def snow_roll(length=3.2):
+    n = int(length*SR); t = tt(n)
+    rumble = band(rng.standard_normal(n), 80, 500) * (.7 + .3*np.sin(2*np.pi*2.2*t))
+    crisp = band(rng.standard_normal(n), 1500, 5000) * (rng.random(n) < .004)
+    crisp = np.convolve(crisp, np.exp(-np.arange(300)/60), 'same')
+    env = np.minimum(t/.3, 1) * np.clip((length - t)/.5, 0, 1)
+    return (rumble * .5 + crisp * .5) * env * .5
+NAMED.update({'crunch': snow_crunch, 'poof': snow_poof, 'roll': snow_roll})
+
+def sorry_long(dur, shift=0, sad=None):
+    BEAT = .62; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'F': ('F2', ['F3','A3','C4','F4']), 'Dm': ('D2', ['D3','A3','D4','F4']), 'Bb': ('A#1', ['A#2','F3','A#3','D4']),
+          'C': ('C2', ['C3','G3','C4','E4']), 'Gm': ('G1', ['G2','D3','G3','A#3']), 'A': ('A1', ['A2','E3','A3','C#4'])}
+    s0, s1 = sad if sad else (-1, -1)
+    nb = int(dur // BAR)
+    hcyc = [(SR_A, SR_ACH), (SR_B, SR_BCH), (None, ['F','Dm','Bb','C','F','Dm','Bb','C']), (SR_A, SR_ACH)]
+    happy = []
+    for i in range(nb // 8 + 3):
+        m, c = hcyc[i % 4]; happy += list(zip(m if m else [None]*8, c))
+    back = list(zip(SR_B, SR_BCH)) + list(zip(SR_A, SR_ACH)) + list(zip([None]*8, ['F','Dm','Bb','C']*2)) + list(zip(SR_A, SR_ACH))
+    hi = 0; si = 0; bi2 = 0; returned = False
+    for bi in range(nb):
+        t0 = bi*BAR; fin = bi == nb - 1
+        in_sad = s0 <= t0 < s1
+        if bi < 2: mel, ch = None, 'F'
+        elif fin: mel, ch = [('F5',8)], 'F'
+        elif in_sad: mel, ch = list(zip(SR_SAD, SR_SADCH))[si % 8]; si += 1
+        elif t0 >= s1 > 0: mel, ch = back[bi2 % len(back)]; bi2 += 1
+        else: mel, ch = happy[hi]; hi += 1
+        root, voic = CH[ch]; rf = freq(root, shift); fr = [freq(nn, shift) for nn in voic]
+        if fin:
+            tr.add(sr_cello(rf, 3.2), t0, -.1, .6)
+            for k, f in enumerate(fr): tr.add(steel_pick(f, 2.8), t0 + k*.09, -.3 + k*.2, .6)
+        elif in_sad:
+            tr.add(sr_cello(rf, BAR + .1), t0, -.1, .5)
+            for b, idx in enumerate([0, 2, 3, 2]): tr.add(steel_pick(fr[idx], 1.2), t0 + b*BEAT, -.25 + .15*b, .45)
+        else:
+            tr.add(sr_cello(rf, 2*BEAT - .05), t0, -.1, .55); tr.add(sr_cello(rf*1.5, 2*BEAT - .05), t0 + 2*BEAT, -.1, .38)
+            for e, idx in enumerate([0, 2, 3, 2, 1, 2, 3, 2]): tr.add(steel_pick(fr[idx], .8), t0 + e*E, -.3 + .08*e, .42 if e % 2 == 0 else .3)
+            if bi >= 2:
+                for b in (1, 3): tr.add(sr_brush(), t0 + b*BEAT, .35, .8)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([3, 2, 3, 1]): tr.add(sr_clarinet(fr[idx]*2, 2*E), t0 + (k*2 + 1)*E, .1, .35)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.05 + (2.5 if fin else .08)
+                    tr.add(sr_clarinet(f, L), t0 + p*E, .05, .7 if in_sad else .85)
+                p += ln
+    return tr.buf
