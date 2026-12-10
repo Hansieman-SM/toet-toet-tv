@@ -270,8 +270,9 @@ function draw(t0) {
   if (TB) { x.fillStyle = '#8d86c9'; x.fillRect(0, 0, W, 100); x.translate(0, 70); }
   sky(t); waterfall(t); pool(t);
   lilyPad(470, POOL + 92, 30, 1.2); lilyPad(760, POOL + 96, 34, 2.4); lotus(470, POOL + 88, t); lotus(770, POOL + 92, t);
-  branchLeft(t); toucan(t); branchRight(t); sloth(t); monkey(t);
-  flowers(t); hummingbird(t); cub(t); frog(t);
+  // things that hang from the top (branches, toucan, sloth, monkey) stay put during the subscribe lift so nothing is cut at the top
+  x.save(); if (lift) x.translate(0, lift); branchLeft(t); toucan(t); branchRight(t); sloth(t); monkey(t); flowers(t); hummingbird(t); x.restore();
+  cub(t); frog(t);
   butterflies(t); fireflies(t); drizzle(t); cornerLeaves(t);
   x.restore();
   const fin = process.env.FADE || process.env.FADEIN, fout = process.env.FADE || process.env.FADEOUT;

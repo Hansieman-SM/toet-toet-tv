@@ -6,6 +6,8 @@
 # a hummingbird hovers and darts between two flowers, blue butterflies loop, fireflies twinkle and a soft drizzle comes and goes
 # (ep/rainforest.js) + new music: slow 4/4 in A-flat – angklung lead (new in the calm series), wooden slit-drum heartbeat, warm pad,
 # low bass; ambient waterfall, rain on leaves, tree-frog chirps, far bird calls (ep/rainforest_music.py) + thumbnail
+# Re-render 2026-12-10: QC of the release showed the toucan's head cut at the top edge during the subscribe lift at the end – the
+# top-hanging things (branches, toucan, sloth, monkey) and the flowers + hummingbird now stay put while the rest of the scene lifts.
 set -e; S=2026-12-10-calm-rainforest-at-dusk; O=release/$S; B=out/$S; mkdir -p $O
 tools/long.sh ep/rainforest.js "python3 ep/rainforest_music.py" $B 90
 mv $B/$S.mp4 $O/$S.mp4
