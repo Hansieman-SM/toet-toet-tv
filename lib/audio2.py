@@ -3688,3 +3688,128 @@ def sorry_long(dur, shift=0, sad=None):
                     tr.add(sr_clarinet(f, L), t0 + p*E, .05, .7 if in_sad else .85)
                 p += ln
     return tr.buf
+
+# ---------- "Music ABC" (learning ABC #11, The Big Four, bandstand): bouncy-but-calm 4/4 'little parade' in G, beat = .6 s –
+# ---------- soft muted trombone lead (new: brassy odd+even partials through a cup-mute band-pass, slow lip slide into each note),
+# ---------- clavinet-style off-beat comping (new: bright plucked string with a quick damp), round pizz bass on 1 + 3,
+# ---------- brushes on 2 + 4, a warm pad every two bars. Kept quiet: every letter plays its own instrument sound on top.
+# ---------- new sfx (one per instrument): 'reed', 'reedchord', 'mflute', 'pluck', 'strum', 'bow', 'cymbal', 'tri', 'bell',
+# ---------- 'kazoo', 'pianoup', 'rattle', 'shaker', 'lyre' ----------
+MA_A = [[('D5',2),('G5',2),('B5',2),('A5',2)], [('G5',2),('E5',2),('D5',4)], [('E5',2),('G5',2),('A5',2),('B5',2)], [('A5',6),('-',2)],
+        [('B5',2),('D6',2),('B5',2),('G5',2)], [('A5',3),('G5',1),('E5',2),('G5',2)], [('D5',2),('E5',2),('G5',2),('A5',2)], [('G5',6),('-',2)]]
+MA_ACH = ['G','C','Em','D','G','C','D','G']
+MA_B = [[('E5',2),('G5',2),('C6',4)], [('B5',2),('A5',2),('G5',4)], [('A5',2),('B5',2),('D6',4)], [('B5',6),('-',2)],
+        [('C6',2),('B5',2),('A5',2),('G5',2)], [('E5',3),('G5',1),('A5',4)], [('B5',2),('A5',2),('E5',2),('F#5',2)], [('G5',6),('-',2)]]
+MA_BCH = ['C','G','D','G','Am','C','D','G']
+
+def ma_trombone(f, length):
+    n = int(length*SR); t = tt(n)
+    glide = 1 - .03*np.exp(-t/.05)                       # lip slide up into the note
+    vib = 1 + .004*np.sin(2*np.pi*5.2*t)*np.clip((t - .35)/.4, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*glide*vib)/SR
+    bright = .55 + .45*np.minimum(t/.12, 1)
+    s = sum((1/k**1.05) * np.sin(k*ph) * (bright if k > 3 else 1) for k in range(1, 11))
+    s += band(rng.standard_normal(n), 400, 2500) * np.exp(-t/.04) * .06
+    env = np.minimum(t/.07, 1) * np.clip((length - t)/.14, 0, 1) * (1 - .18*np.minimum(t/2, 1))
+    return band(s, 160, 2600) * env * .16
+
+def ma_clav(f, length=.3):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**.9) * np.sin(2*np.pi*k*f*t) * np.exp(-t*(6 + 3*k)) for k in range(1, 8))
+    return s * np.minimum(t/.001, 1) * np.clip((length - t)/.04, 0, 1) * .3
+
+def musicabc_long(dur, shift=0):
+    BEAT = .6; BAR = 4*BEAT; E = BEAT/2
+    tr = Track(dur)
+    CH = {'G': ('G2', ['B3','D4','G4']), 'C': ('C3', ['C4','E4','G4']), 'Em': ('E2', ['B3','E4','G4']), 'D': ('D3', ['D4','F#4','A4']),
+          'Am': ('A2', ['A3','C4','E4'])}
+    FIFTH = {'G': 'D3', 'C': 'G2', 'Em': 'B2', 'D': 'A2', 'Am': 'E3'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(MA_A, MA_ACH), (None, MA_ACH), (MA_B, MA_BCH), (None, MA_BCH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'G'),(None,'D')] + body[:nb - 3] + [([('G5',8)], 'G')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            tr.add(pizz_bass(freq(root, shift), .8), t0, -.05, .7); tr.add(pizz_bass(freq(FIFTH[ch], shift), .7), t0 + 2*BEAT, -.05, .55)
+            for b in (1, 3): tr.add(brush_hit(), t0 + b*BEAT, .2, .18)
+            for e in (1, 3, 5, 7):
+                for k, f in enumerate(fr): tr.add(ma_clav(f, .26), t0 + e*E + k*.006, .3, .12)
+            if bi % 2 == 0: tr.add(warm_pad(fr, 2*BAR + .4), t0, -.2, .16)
+        else:
+            tr.add(pizz_bass(freq(root, shift), 2.0), t0, 0, .7); tr.add(warm_pad(fr, 3.0), t0, -.2, .25)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    tr.add(ma_trombone(freq(note, shift - 12), ln*E*1.05 + (1.8 if fin else .08)), t0 + p*E, -.1, .85)
+                p += ln
+    return tr.buf
+
+def ma_reed(note='C4', length=1.0):
+    f = freq(note) if isinstance(note, str) else note
+    n = int(length*SR); t = tt(n); trem = 1 + .25*np.sin(2*np.pi*5.5*t)
+    ph = 2*np.pi*f*t
+    s = sum((1/k) * np.sin(k*ph) for k in range(1, 12, 2)) + .5*sum((1/k) * np.sin(k*ph*1.003) for k in range(2, 10, 2))
+    return band(s, 150, 4000) * trem * np.minimum(t/.05, 1) * np.clip((length - t)/.15, 0, 1) * .22
+def ma_reedchord(note='C4', length=1.2):
+    f = freq(note); return sum(ma_reed(f*r, length) for r in (1, 1.26, 1.5)) * .6
+def ma_flute(note='G5', length=1.0):
+    f = freq(note); n = int(length*SR); t = tt(n)
+    vib = 1 + .006*np.sin(2*np.pi*5*t)*np.clip((t - .2)/.3, 0, 1); ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = np.sin(ph) + .12*np.sin(2*ph) + band(rng.standard_normal(n), f*.8, f*3) * .12
+    return s * np.minimum(t/.08, 1) * np.clip((length - t)/.2, 0, 1) * .4
+def ma_pluck(note='G3', length=1.4, bright=1.0):
+    f = freq(note) if isinstance(note, str) else note; n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.2) * np.sin(2*np.pi*k*f*t) * np.exp(-t*(1.5 + 1.4*k/bright)) for k in range(1, 10))
+    s += band(rng.standard_normal(n), 2000, 6000) * np.exp(-t/.003) * .2
+    return s * np.minimum(t/.001, 1) * np.clip((length - t)/.08, 0, 1) * .45
+def ma_strum(note='G3', length=1.8):
+    f = freq(note); out = np.zeros(int((length + .2)*SR))
+    for k, r in enumerate((1, 1.26, 1.5, 2)):
+        s = ma_pluck(f*r, length); i = int(k*.035*SR); out[i:i+len(s)] += s
+    return out * .6
+def ma_lyre(note='C5'):
+    f = freq(note); out = np.zeros(int(2.2*SR))
+    for k, r in enumerate((1, 1.26, 1.5, 2, 2.52)):
+        s = ma_pluck(f*r, 1.8, .6); i = int(k*.09*SR); out[i:i+len(s)] += s
+    return out * .5
+def ma_bow(note='A4', length=1.3):
+    f = freq(note); n = int(length*SR); t = tt(n)
+    vib = 1 + .006*np.sin(2*np.pi*5.5*t)*np.clip((t - .25)/.3, 0, 1); ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = sum((1/k) * np.sin(k*ph) for k in range(1, 10)) + band(rng.standard_normal(n), 1500, 5000) * .03
+    return band(s, 200, 4500) * np.minimum(t/.18, 1) * np.clip((length - t)/.3, 0, 1) * .25
+def ma_cymbal(length=1.6):
+    n = int(length*SR); t = tt(n)
+    return band(rng.standard_normal(n), 4000, 12000) * np.minimum(t/.004, 1) * np.exp(-t/.5) * .35
+def ma_tri(length=2.0):
+    n = int(length*SR); t = tt(n)
+    return sum(np.sin(2*np.pi*f*t) * np.exp(-t/d) * g for f, d, g in ((1900, .9, 1), (5130, .6, .5), (7400, .35, .3))) * np.minimum(t/.001, 1) * .25
+def ma_bell(note='A5', length=2.2):
+    f = freq(note); n = int(length*SR); t = tt(n)
+    return sum(np.sin(2*np.pi*f*r*t) * np.exp(-t/d) * g for r, d, g in ((1, .9, 1), (2.0, .5, .4), (2.76, .3, .3), (5.4, .12, .2))) * np.minimum(t/.001, 1) * .3
+def ma_kazoo(note='D5', length=.9):
+    f = freq(note); n = int(length*SR); t = tt(n)
+    ph = 2*np.pi*np.cumsum(f*(1 + .01*np.sin(2*np.pi*6*t)))/SR
+    s = np.sign(np.sin(ph)) * .5 + np.sin(ph) + band(rng.standard_normal(n), 1500, 4000) * .15
+    return band(s, 300, 3500) * np.minimum(t/.04, 1) * np.clip((length - t)/.1, 0, 1) * .14
+def ma_pianoup(note='C5'):
+    f = freq(note); out = np.zeros(int(2.0*SR))
+    for k, r in enumerate((1, 1.26, 1.5, 2)):
+        n = int(1.4*SR); t = tt(n); s = sum((1/h**1.5) * np.sin(2*np.pi*h*f*r*t) * np.exp(-t*(1.2 + h)) for h in range(1, 7)) * np.minimum(t/.002, 1)
+        i = int(k*.2*SR); out[i:i+n] += s
+    return out * .3
+def ma_rattle():
+    out = np.zeros(int(.6*SR))
+    for k in range(6):
+        n = int(.03*SR); tl = tt(n); s = band(rng.standard_normal(n), 1500, 6000) * np.exp(-tl/.008)
+        i = int(k*.08*SR + rng.uniform(0, .01)*SR); out[i:i+n] += s * (1 - k*.1)
+    return out * .5
+def ma_shaker():
+    n = int(.5*SR); t = tt(n)
+    return band(rng.standard_normal(n), 3000, 10000) * (np.sin(np.pi*np.clip(t/.18, 0, 1)) + np.sin(np.pi*np.clip((t - .25)/.18, 0, 1)) * (t > .25)) * .3
+NAMED.update({'reed': ma_reed, 'reedchord': ma_reedchord, 'mflute': ma_flute, 'pluck': ma_pluck, 'strum': ma_strum, 'bow': ma_bow,
+              'cymbal': ma_cymbal, 'tri': ma_tri, 'bell': ma_bell, 'kazoo': ma_kazoo, 'pianoup': ma_pianoup, 'rattle': ma_rattle,
+              'shaker': ma_shaker, 'lyre': ma_lyre})
