@@ -3813,3 +3813,156 @@ def ma_shaker():
 NAMED.update({'reed': ma_reed, 'reedchord': ma_reedchord, 'mflute': ma_flute, 'pluck': ma_pluck, 'strum': ma_strum, 'bow': ma_bow,
               'cymbal': ma_cymbal, 'tri': ma_tri, 'bell': ma_bell, 'kazoo': ma_kazoo, 'pianoup': ma_pianoup, 'rattle': ma_rattle,
               'shaker': ma_shaker, 'lyre': ma_lyre})
+
+# ---------- "10 Little Reindeer" (learn33, Counting with Little Truck Toet, snowy hill at dusk): gentle trotting 6/8 in G,
+# ---------- dotted quarter = .78 s – bowed-psaltery lead (new: soft swelling bowed metal string with a sympathetic shimmer),
+# ---------- coconut-shell hoof clops on the eighths (new: two hollow wooden shells, 'clip-clop'), plucked bass, warm pad,
+# ---------- a soft high bell shimmer every 4th bar; sfx: 'clops' (a reindeer trots down the hill) ----------
+RD_A = [[('D5',2),('G5',1),('B5',3)], [('A5',2),('G5',1),('E5',3)], [('C6',2),('B5',1),('A5',3)], [('B5',3),('D5',3)],
+        [('E5',2),('G5',1),('C6',3)], [('B5',2),('A5',1),('G5',3)], [('A5',2),('B5',1),('F#5',2),('A5',1)], [('G5',6)]]
+RD_ACH = ['G','Em','C','G','C','G','D','G']
+RD_B = [[('B5',3),('A5',2),('G5',1)], [('E5',2),('G5',1),('B5',3)], [('A5',3),('F#5',2),('D5',1)], [('G5',3),('-',3)],
+        [('C6',2),('B5',1),('A5',2),('G5',1)], [('B5',3),('G5',2),('E5',1)], [('A5',2),('C6',1),('B5',2),('A5',1)], [('G5',3),('D5',3)]]
+RD_BCH = ['G','Em','D','G','Am','Em','D','G']
+
+def psaltery(f, length):
+    n = int(length*SR); t = tt(n)
+    att = np.minimum(t/.12, 1)**1.5                        # bowed swell
+    vib = 1 + .004*np.sin(2*np.pi*5.2*t)*np.minimum(t/.4, 1)
+    ph = 2*np.pi*f*np.cumsum(vib)/SR
+    s = sum((1/k**1.2) * np.sin(k*ph) * np.exp(-t*(.25*k)) for k in range(1, 7))
+    s += .12*np.sin(2*ph*1.003) + .08*np.sin(3*ph*.998)    # sympathetic shimmer
+    bow = band(rng.standard_normal(n), 2000, 6000) * .025 * att
+    return (s + bow) * att * np.clip((length - t)/.15, 0, 1) * .2
+
+def hoof_clop(hi=True):
+    n = int(.12*SR); t = tt(n); f0 = 900 if hi else 640
+    s = np.sin(2*np.pi*f0*t) * np.exp(-t/.018) + .5*np.sin(2*np.pi*f0*2.3*t) * np.exp(-t/.008)
+    s += band(rng.standard_normal(n), 600, 3000) * np.exp(-t/.006) * .4
+    return s * np.minimum(t/.0006, 1) * .22
+
+def clops():
+    n = int(2.2*SR); out = np.zeros(n)
+    for k in range(12):
+        d = int((k*.18 + (.05 if k % 2 else 0))*SR); c = hoof_clop(k % 2 == 0) * (1 - k/14)
+        out[d:d + len(c)] += c[:max(0, n - d)]
+    return out * 1.4
+NAMED.update({'clops': clops})
+
+def reindeer_long(dur, shift=0):
+    E = .26; BEAT = 3*E; BAR = 6*E
+    tr = Track(dur)
+    CH = {'G': ('G2', ['B3','D4','G4']), 'Em': ('E2', ['B3','E4','G4']), 'C': ('C3', ['C4','E4','G4']),
+          'D': ('D3', ['A3','D4','F#4']), 'Am': ('A2', ['A3','C4','E4'])}
+    FIFTH = {'G': 'D3', 'Em': 'B2', 'C': 'G2', 'D': 'A2', 'Am': 'E3'}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(RD_A, RD_ACH), (None, ['G','Em','C','D','G','Em','C','D']), (RD_B, RD_BCH), (RD_A, RD_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'G'),(None,'D')] + body[:nb - 3] + [([('G5',6)], 'G')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(pizz_bass(rf, .7), t0, -.05, .7); tr.add(pizz_bass(freq(FIFTH[ch], shift), .6), t0 + BEAT, -.05, .5)
+            if bi % 2 == 0: tr.add(warm_pad(fr, 2*BAR + .4), t0, -.2, .26)
+            for e in range(6): tr.add(hoof_clop(e % 3 == 0), t0 + e*E + (.02 if e % 3 == 2 else 0), .35 if e % 2 else -.15, .5 if e % 3 == 0 else .3)
+            if bi >= 2 and bi % 4 == 3: tr.add(bell_shimmer(), t0 + BEAT, .5, .12)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1]): tr.add(psaltery(fr[idx]*2, .9), t0 + k*BEAT/2*1.5 if k < 2 else t0 + BEAT + (k - 2)*E*1.5, -.3 + k*.2, .3)
+        else:
+            tr.add(pizz_bass(rf, 2.0), t0, 0, .7); tr.add(warm_pad(fr, 3.2), t0, -.2, .32); tr.add(bell_shimmer(), t0 + .3, .5, .15)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.3 + (2.4 if fin else .3)
+                    tr.add(psaltery(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
+
+# ---------- "Max the Tow Truck" (episode en25, Toet's Helper Friends, push or pull?): easy-going swung 'road shuffle' in C,
+# ---------- beat = .5 s – clean twangy electric-guitar lead (new: bright pick, slow tremolo + a soft slap-back echo), palm-muted
+# ---------- rhythm-guitar chugs on the off-beats (new), walking upright bass, brushes on 2 + 4, a little honky 'turnaround' fill;
+# ---------- sfx: 'winch' (ratchet clicks + motor), 'hookclink' (metal hook clink), 'spin' (wheels spinning in snow) ----------
+TT_A = [[('E5',2),('G5',2),('A5',2),('G5',2)], [('E5',3),('D5',1),('C5',4)], [('D5',2),('E5',2),('G5',2),('A5',2)], [('G5',6),('-',2)],
+        [('C6',2),('A5',2),('G5',2),('E5',2)], [('F5',3),('E5',1),('D5',4)], [('E5',2),('D5',2),('C5',2),('D5',2)], [('C5',6),('-',2)]]
+TT_ACH = ['C','Am','F','G','C','F','G','C']
+TT_B = [[('A5',2),('C6',2),('A5',2),('F5',2)], [('G5',4),('E5',4)], [('F5',2),('A5',2),('G5',2),('F5',2)], [('E5',6),('-',2)],
+        [('D5',2),('F5',2),('A5',2),('C6',2)], [('B5',3),('A5',1),('G5',4)], [('A5',2),('G5',2),('F5',2),('D5',2)], [('C5',6),('-',2)]]
+TT_BCH = ['F','C','F','C','Dm','G','G','C']
+
+def twang(f, length):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.2) * np.sin(2*np.pi*k*f*t) * np.exp(-t*(1.2 + .9*k)) for k in range(1, 8))
+    s += band(rng.standard_normal(n), 2000, 7000) * np.exp(-t/.003) * .2
+    s *= 1 + .18*np.sin(2*np.pi*5.5*t)
+    env = np.minimum(t/.002, 1) * np.clip((length - t)/.08, 0, 1)
+    s = s * env
+    d = int(.11*SR); echo = np.zeros(n)
+    if n > d: echo[d:] = s[:n - d] * .3
+    return (s + echo) * .22
+
+def chug(freqs, length=.18):
+    n = int(length*SR); t = tt(n)
+    s = sum(sum((1/k**1.5) * np.sin(2*np.pi*k*f*t) for k in range(1, 6)) for f in freqs) / len(freqs)
+    s = band(s, 80, 1600) * np.exp(-t/.05) * np.minimum(t/.002, 1)
+    return s * .3
+
+def winch(length=1.6):
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    k = 0.0
+    while k < length - .05:
+        m = t >= k; td = t[m] - k
+        out[m] += (band(rng.standard_normal(m.sum()), 1500, 6000) * np.exp(-td/.004) * .5 + np.sin(2*np.pi*1800*td) * np.exp(-td/.01) * .25)
+        k += .09
+    motor = np.sin(2*np.pi*np.cumsum(140 + 20*np.sin(2*np.pi*2*t))/SR) * .25 + band(rng.standard_normal(n), 100, 600) * .1
+    env = np.minimum(t/.15, 1) * np.clip((length - t)/.2, 0, 1)
+    return (out * .5 + motor * env) * .4
+
+def hook_clink():
+    n = int(.8*SR); t = tt(n)
+    return sum(np.sin(2*np.pi*f*t) * np.exp(-t/d) for f, d in ((1320, .25), (2210, .14), (3460, .08), (4870, .05))) * .18
+
+def wheel_spin(length=2.2):
+    n = int(length*SR); t = tt(n)
+    f = 210 + 70*np.sin(2*np.pi*4*t)
+    mot = np.sin(2*np.pi*np.cumsum(f)/SR) * .3 + np.sin(2*np.pi*np.cumsum(2*f)/SR) * .1
+    hiss = band(rng.standard_normal(n), 800, 5000) * (.5 + .5*np.sin(2*np.pi*8*t)**2) * .35
+    env = np.minimum(t/.2, 1) * np.clip((length - t)/.3, 0, 1)
+    return (mot + hiss) * env * .35
+NAMED.update({'winch': winch, 'hookclink': hook_clink, 'spin': wheel_spin})
+
+def towtruck_long(dur, shift=0):
+    BEAT = .5; BAR = 4*BEAT; SW = .62   # swung eighths: off-beat at 62% of the beat
+    tr = Track(dur)
+    CH = {'C': ('C2', ['C4','E4','G4']), 'Am': ('A1', ['C4','E4','A4']), 'F': ('F2', ['C4','F4','A4']),
+          'G': ('G2', ['B3','D4','G4']), 'Dm': ('D2', ['D4','F4','A4'])}
+    WALK = {'C': ['C2','E2','G2','A2'], 'Am': ['A1','C2','E2','G2'], 'F': ['F2','A2','C3','D3'], 'G': ['G2','B2','D3','F3'], 'Dm': ['D2','F2','A2','C3']}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(TT_A, TT_ACH), (TT_B, TT_BCH), (None, ['C','Am','F','G','C','Am','Dm','G']), (TT_A, TT_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'C'),(None,'G')] + body[:nb - 3] + [([('C5',8)], 'C')]
+    last = len(song) - 1
+    on = lambda e: (e // 2)*BEAT + (SW*BEAT if e % 2 else 0)   # eighth index -> swung offset
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]
+        if not fin:
+            for b, nn in enumerate(WALK[ch]): tr.add(upright(freq(nn, shift), .48), t0 + b*BEAT, -.05, .7)
+            for b in range(4): tr.add(chug(fr, .16), t0 + b*BEAT + SW*BEAT, .3, .55)
+            if bi >= 2:
+                for b in (1, 3): tr.add(sr_brush(), t0 + b*BEAT, -.35, .6)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 0, 1, 2, 2]): tr.add(twang(fr[idx]*2, .45), t0 + on(k), -.25 + (k % 3)*.25, .3)
+        else:
+            tr.add(upright(freq(root, shift), 1.8), t0, 0, .7); tr.add(chug(fr, 1.2), t0, .3, .5)
+            for k, f in enumerate(fr): tr.add(twang(f*2, 2.2), t0 + k*.12, -.3 + k*.3, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*BEAT/2*1.3 + (2.2 if fin else .3)
+                    tr.add(twang(f, L), t0 + on(p), .05, .9)
+                p += ln
+    return tr.buf
