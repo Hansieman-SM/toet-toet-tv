@@ -3966,3 +3966,161 @@ def towtruck_long(dur, shift=0):
                     tr.add(twang(f, L), t0 + on(p), .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Whose Hat Is It?" (learn34, Can You Find It? with The Big Four, washing line of winter hats): gentle 3/4 waltz in E,
+# ---------- beat = .6 s – lute lead (new: warm nasal plucked gut string with a soft body resonance), boomwhacker tube pops on
+# ---------- beats 2 + 3 (new: hollow tuned plastic tubes, 'bonk'), pizzicato bass on 1, warm pad every 2 bars;
+# ---------- sfx: 'peg' (wooden clothes-peg clack + tiny spring), 'hatland' (soft woolly whump when a hat lands) ----------
+HA_A = [[('B4',2),('E5',2),('G#5',2)], [('F#5',4),('E5',2)], [('C#5',2),('E5',2),('A5',2)], [('G#5',6)],
+        [('A5',2),('G#5',2),('F#5',2)], [('E5',3),('F#5',1),('G#5',2)], [('F#5',2),('D#5',2),('B4',2)], [('E5',6)]]
+HA_ACH = ['E','B','A','E','A','E','B','E']
+HA_B = [[('G#5',2),('B5',2),('G#5',2)], [('F#5',4),('D#5',2)], [('E5',2),('G#5',2),('C#6',2)], [('B5',6)],
+        [('C#6',2),('B5',2),('A5',2)], [('G#5',3),('A5',1),('B5',2)], [('A5',2),('F#5',2),('D#5',2)], [('E5',4),('-',2)]]
+HA_BCH = ['E','B','C#m','E','A','E','B','E']
+
+def lute(f, length):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**.95) * np.sin(2*np.pi*k*f*t + k*.3) * np.exp(-t*(1.4 + .75*k)) for k in range(1, 11))
+    s += .35*np.sin(2*np.pi*f*t) * np.exp(-t/.6)                       # soft body resonance keeps the note round
+    s = band(s, 150, 3200) + .25*band(s, 900, 1800)                    # nasal gut-string formant
+    s += band(rng.standard_normal(n), 1500, 5000) * np.exp(-t/.004) * .12
+    return s * np.minimum(t/.003, 1) * np.clip((length - t)/.1, 0, 1) * .26
+
+def boomwhacker(f, length=.35):
+    n = int(length*SR); t = tt(n)
+    pf = f * (1 + .12*np.exp(-t/.012))
+    ph = 2*np.pi*np.cumsum(pf)/SR
+    s = (np.sin(ph) + .3*np.sin(2*ph) + .12*np.sin(3*ph)) * np.exp(-t/.09)
+    s += band(rng.standard_normal(n), 300, 1500) * np.exp(-t/.008) * .5
+    return s * np.minimum(t/.001, 1) * np.clip((length - t)/.05, 0, 1) * .3
+
+def peg_clack():
+    n = int(.5*SR); t = tt(n)
+    s = np.sin(2*np.pi*1150*t) * np.exp(-t/.012) + .6*np.sin(2*np.pi*2600*t) * np.exp(-t/.006)
+    s += band(rng.standard_normal(n), 800, 4000) * np.exp(-t/.005) * .6
+    spring = np.sin(2*np.pi*np.cumsum(1900 - 500*t)/SR) * np.exp(-np.clip(t - .03, 0, None)/.08) * (t >= .03) * .25
+    return (s + spring) * .3
+
+def hat_land():
+    n = int(.9*SR); t = tt(n)
+    whump = np.sin(2*np.pi*np.cumsum(110 + 60*np.exp(-t/.04))/SR) * np.exp(-t/.09)
+    fluff = band(rng.standard_normal(n), 400, 2500) * np.minimum(t/.02, 1) * np.exp(-t/.14)
+    return (whump * .6 + fluff * .35) * .5
+NAMED.update({'peg': peg_clack, 'hatland': hat_land})
+
+def hats_long(dur, shift=0):
+    E = .3; BEAT = 2*E; BAR = 3*BEAT
+    tr = Track(dur)
+    CH = {'E': ('E2', ['E4','G#4','B4']), 'B': ('B1', ['D#4','F#4','B4']), 'A': ('A1', ['E4','A4','C#5']), 'C#m': ('C#2', ['E4','G#4','C#5'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(HA_A, HA_ACH), (None, ['E','C#m','A','B','E','C#m','A','B']), (HA_B, HA_BCH), (HA_A, HA_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'E'),(None,'B')] + body[:nb - 3] + [([('E5',6)], 'E')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(pizz_bass(rf, .8), t0, -.05, .7)
+            for b in (1, 2): tr.add(boomwhacker(fr[b] / 2, .35), t0 + b*BEAT, -.25 + .5*(b - 1), .45)
+            if bi % 2 == 0: tr.add(warm_pad(fr, 2*BAR + .4), t0, .15, .22)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(lute(fr[idx]*2, .7), t0 + k*E, -.3 + (k % 3)*.25, .28)
+        else:
+            tr.add(pizz_bass(rf, 2.0), t0, 0, .7); tr.add(warm_pad(fr, 3.4), t0, .15, .3)
+            for k, f in enumerate(fr): tr.add(lute(f*2, 2.6), t0 + k*.1, -.3 + k*.3, .35)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.2 + (2.4 if fin else .5)
+                    tr.add(lute(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
+
+# ---------- "Heavy or Light?" (The Big Four, seesaw on the snowy savanna): bouncy-but-calm 4/4 'see-saw' tune in B-flat, beat = .56 s –
+# ---------- melodica lead (new: free reed, odd-heavy partials, two slightly detuned reeds, breathy attack), 'bounce bass' (new: round
+# ---------- plucked low note with a small downward pitch drop) that rocks low-high like a seesaw, soft brushes, a celesta answer every
+# ---------- other phrase. New sfx: 'creak' (wooden plank), 'thud' (heavy soft bump), 'seeup' / 'seedown' (slide-whistle glides) ----------
+SS_A = [[('F5',2),('D5',2),('F5',2),('A#5',2)], [('A5',2),('G5',2),('F5',4)], [('G5',2),('A5',2),('A#5',2),('G5',2)], [('F5',6),('-',2)],
+        [('D5',2),('F5',2),('A#5',2),('D6',2)], [('C6',3),('A#5',1),('A5',4)], [('G5',2),('F5',2),('D#5',2),('C5',2)], [('A#4',6),('-',2)]]
+SS_ACH = ['Bb','Eb','Cm','F','Bb','F','Cm','Bb']
+SS_B = [[('D6',2),('C6',2),('A#5',4)], [('C6',2),('A#5',2),('A5',4)], [('A#5',2),('A5',2),('G5',2),('F5',2)], [('G5',6),('-',2)],
+        [('F5',2),('G5',2),('A5',2),('A#5',2)], [('C6',2),('D6',2),('C6',4)], [('A#5',2),('G5',2),('A5',2),('C6',2)], [('A#5',6),('-',2)]]
+SS_BCH = ['Gm','F','Eb','Cm','Bb','F','Cm','Bb']
+
+def melodica(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .003*np.sin(2*np.pi*5.6*t)*np.clip((t - .25)/.3, 0, 1)
+    out = np.zeros(n)
+    for det in (1.0, 1.0045):
+        ph = 2*np.pi*np.cumsum(f*det*vib)/SR
+        out += sum(((1/k) if k % 2 else (.35/k)) * np.sin(k*ph) for k in range(1, 10))
+    out += band(rng.standard_normal(n), 1500, 6000) * (np.exp(-t/.05)*.25 + .015)
+    env = np.minimum(t/.035, 1) * np.clip((length - t)/.09, 0, 1) * (1 - .12*np.minimum(t/1.2, 1))
+    return band(out, 180, 5500) * env * .1
+
+def bounce_bass(f, length=.5):
+    n = int(length*SR); t = tt(n)
+    fc = f * (1 + .06*np.exp(-t/.025))
+    ph = 2*np.pi*np.cumsum(fc)/SR
+    s = np.sin(ph) + .3*np.sin(2*ph) + .1*np.sin(3*ph)
+    return s * np.minimum(t/.004, 1) * np.exp(-t/.28) * np.clip((length - t)/.05, 0, 1) * .4
+
+def plank_creak(length=.9):
+    n = int(length*SR); t = tt(n); out = np.zeros(n)
+    k = 0.0; i = 0
+    while k < length - .04:
+        m = t >= k; td = t[m] - k; f0 = 380 + 60*np.sin(i*1.7)
+        out[m] += np.sin(2*np.pi*f0*td) * np.exp(-td/.012) * .5 + band(rng.standard_normal(m.sum()), 600, 2500) * np.exp(-td/.006) * .4
+        k += .022 + .01*np.sin(i); i += 1
+    env = np.sin(np.pi*np.clip(t/length, 0, 1))
+    return band(out, 200, 3000) * env * .3
+
+def heavy_thud():
+    n = int(.7*SR); t = tt(n)
+    body = np.sin(2*np.pi*np.cumsum(55 + 35*np.exp(-t/.04))/SR) * np.exp(-t/.16)
+    knock = band(rng.standard_normal(n), 150, 900) * np.exp(-t/.025) * .5
+    return (body + knock) * .55
+
+def slide_whistle(up=True, length=.7):
+    n = int(length*SR); t = tt(n); k = t/length
+    f = (700 + 900*k**.8) if up else (1600 - 900*k**.8)
+    ph = 2*np.pi*np.cumsum(f*(1 + .01*np.sin(2*np.pi*6*t)))/SR
+    s = np.sin(ph) + .08*np.sin(2*ph) + band(rng.standard_normal(n), 1000, 5000) * .04
+    return s * np.minimum(t/.04, 1) * np.clip((length - t)/.1, 0, 1) * .14
+NAMED.update({'creak': plank_creak, 'thud': heavy_thud, 'seeup': lambda: slide_whistle(True), 'seedown': lambda: slide_whistle(False)})
+
+def seesaw_long(dur, shift=0):
+    BEAT = .56; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'Bb': ('A#1', ['A#3','D4','F4']), 'Eb': ('D#2', ['G3','A#3','D#4']), 'Cm': ('C2', ['G3','C4','D#4']),
+          'F': ('F1', ['A3','C4','F4']), 'Gm': ('G1', ['G3','A#3','D4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(SS_A, SS_ACH), (SS_B, SS_BCH), (None, ['Bb','Gm','Eb','F','Bb','Gm','Cm','F']), (SS_A, SS_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'Bb'),(None,'F')] + body[:nb - 3] + [([('A#5',8)], 'Bb')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; rf = freq(root, shift); fr = [freq(nn, shift) for nn in tri]; fin = bi == last
+        if not fin:
+            # seesaw bass: low root on 1 + 3, octave up on 2 + 4
+            for b in range(4): tr.add(bounce_bass(rf*(2 if b % 2 else 1), .5), t0 + b*BEAT, -.05, .75 if b % 2 == 0 else .5)
+            for b in range(4):
+                for k, f in enumerate(fr): tr.add(celesta(f, .3), t0 + b*BEAT + E, .25 + k*.05, .12)
+            if bi >= 2:
+                for b in (1, 3): tr.add(sr_brush(), t0 + b*BEAT, -.35, .55)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1, 0, 1]): tr.add(celesta(fr[idx]*2, .5), t0 + k*E, -.2 + (k % 3)*.2, .3)
+        else:
+            tr.add(bounce_bass(rf, 2.0), t0, 0, .8)
+            for k, f in enumerate(fr): tr.add(celesta(f*2, 2.4), t0 + k*.1, -.3 + k*.3, .35)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.02 + (2.4 if fin else .05)
+                    tr.add(melodica(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
