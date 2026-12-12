@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-12: title-card subtitle shortened (overflowed the card), question/clue texts moved down from the top edge (QC).
 # Learning series #34 (THEMES #32) – Can You Find It? (December, winter): Whose Hat Is It? with The Big Four (ep/learn34_whose_hat.js).
 # Snowy savanna morning; a washing line between two snowy posts with five own-design winter hats on clothes pegs; The Big Four below,
 # Robin (new little robin) on a snowy stump. Per round: "Which hat is Ella's?" + clue ("Ella has BIG ears!") with a golden ring on the

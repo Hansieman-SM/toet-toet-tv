@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-12: title-card subtitle shortened (overflowed the card), question/clue texts moved down from the top edge (QC).
 # Short: Whose Hat Is It? – "Look! Warm hats!", round 1 (Ella has BIG ears -> the earmuff hat floats onto her head) and round 2
 # (Nico has a horn -> the horn hat) (from ep/learn34_whose_hat.js, 7.6–47.6 s, full 16:9 frame – contains text + bubbles, so no crop)
 set -e; S=2026-12-12-short-whose-hat-is-it; O=release/$S; mkdir -p $O

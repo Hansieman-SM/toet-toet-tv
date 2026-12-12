@@ -28,7 +28,7 @@ const POS = { elephant: [150, true], lion: [385, true], rhino: [630, false], buf
 const ORDER = ['elephant', 'lion', 'rhino', 'buffalo'];
 const NAME = { elephant: 'Ella', lion: 'Leo', rhino: 'Nico', buffalo: 'Boris', robin: 'Robin' };
 const STUMP = 505, RH = [496, 398];                        // Robin's stump + Robin's head centre
-const BYW = { elephant: 250, lion: 280, rhino: 290, buffalo: 285, robin: 300 }, QY = 40, CY = 86;
+const BYW = { elephant: 250, lion: 280, rhino: 290, buffalo: 285, robin: 300 }, QY = 52, CY = 97;
 const say = (c, who, k = .45) => { const v = c.talk(who); return v > 0 ? (who === 'elephant' ? .12 + v * .04 : v * k) : 0; };
 const hopH = (t, sp = 6, h = 8) => Math.abs(Math.sin(t * sp)) * h;
 const ell = (cx, cy, rx, ry, f, s, lw = 3) => C.ell(cx, cy, rx, ry, f, s, lw);
@@ -282,7 +282,7 @@ function roundShot(i) {
 const ALL = new Set(ORDER);
 const walk = (u, a, b, from, to) => lerp(from, to, ease(clamp((u - a) / (b - a))));
 St.episode({
-  title: ['Whose Hat Is It?', 72], sub: 'Can You Find It? with The Big Four', accent: '#d6336c', cardBg: '#fff4f8',
+  title: ['Whose Hat Is It?', 72], sub: 'Can You Find It?', accent: '#d6336c', cardBg: '#fff4f8',
   end: ['See you next time!', 70], endSub: 'Toet Toet and Friends TV',
   music: { kind: 'hats', shift: 0 },
   shots: [
