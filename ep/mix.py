@@ -66,6 +66,7 @@ elif kind == 'towtruck': music = towtruck_long(dur, m.get('shift', 0))
 elif kind == 'reindeer': music = reindeer_long(dur, m.get('shift', 0))
 elif kind == 'hats': music = hats_long(dur, m.get('shift', 0))
 elif kind == 'seesaw': music = seesaw_long(dur, m.get('shift', 0))
+elif kind == 'bedtimeabc': music = bedtimeabc_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]

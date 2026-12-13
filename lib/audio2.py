@@ -4124,3 +4124,74 @@ def seesaw_long(dur, shift=0):
                     tr.add(melodica(f, L), t0 + p*E, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "Bedtime ABC" (learning #35, ABC with Little Truck Toet at dusk): hushed 3/4 lullaby in F, eighth = .34 s –
+# ---------- cor anglais lead (new: dark double reed, nasal formant around 1 kHz, slow vibrato that blooms in), rolling harp
+# ---------- arpeggios on the eighths, round soft bass on 1, warm pad every two bars, a music-box sparkle at phrase ends.
+# ---------- New sfx: 'kiss' (soft little smack), 'lampclick' (tiny bedside switch), 'hoot' (gentle owl hoo-hoo) ----------
+BA_A = [[('C5',2),('F5',2),('A5',2)], [('G5',4),('F5',2)], [('E5',2),('G5',2),('C6',2)], [('A5',6)],
+        [('A5',2),('G5',2),('F5',2)], [('D5',4),('F5',2)], [('E5',2),('G5',2),('E5',2)], [('F5',6)]]
+BA_ACH = ['F','C','C','F','Dm','A#','C','F']
+BA_B = [[('A5',3),('A#5',1),('C6',2)], [('D6',4),('C6',2)], [('A#5',2),('A5',2),('G5',2)], [('A5',6)],
+        [('F5',2),('A5',2),('C6',2)], [('A#5',4),('G5',2)], [('A5',2),('G5',2),('E5',2)], [('F5',6)]]
+BA_BCH = ['F','A#','Gm','F','F','Gm','C','F']
+
+def cor_anglais(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .0045*np.sin(2*np.pi*4.6*t)*np.clip((t - .35)/.5, 0, 1)
+    ph = 2*np.pi*np.cumsum(f*vib)/SR
+    s = sum((1/k**1.1) * np.sin(k*ph) for k in range(1, 12))
+    s = band(s, 160, 2600) + .6*band(s, 850, 1300)                       # dark body + nasal double-reed formant
+    s += band(rng.standard_normal(n), 900, 3500) * (np.exp(-t/.04)*.2 + .01)
+    env = np.minimum(t/.07, 1) * np.clip((length - t)/.12, 0, 1) * (1 - .1*np.minimum(t/1.5, 1))
+    return s * env * .14
+
+def kiss():
+    n = int(.25*SR); t = tt(n)
+    s = band(rng.standard_normal(n), 900, 4000) * np.exp(-t/.012) + .6*np.sin(2*np.pi*np.cumsum(700 + 500*np.exp(-t/.02))/SR) * np.exp(-t/.03)
+    return s * np.minimum(t/.001, 1) * .25
+
+def lamp_click():
+    n = int(.15*SR); t = tt(n)
+    s = band(rng.standard_normal(n), 2000, 7000) * np.exp(-t/.004) + .4*np.sin(2*np.pi*2400*t)*np.exp(-t/.01)
+    d = int(.05*SR); s[d:] += (band(rng.standard_normal(n - d), 1500, 6000) * np.exp(-t[:n - d]/.003)) * .6
+    return s * .22
+
+def hoot():
+    out = np.zeros(int(1.3*SR))
+    for d, ln, f0 in ((0, .45, 392), (.55, .6, 370)):
+        n = int(ln*SR); t = tt(n); f = f0 * (1 + .04*np.sin(np.pi*t/ln))
+        s = np.sin(2*np.pi*np.cumsum(f)/SR) + .15*np.sin(4*np.pi*np.cumsum(f)/SR) + band(rng.standard_normal(n), 300, 1200)*.08
+        s *= np.sin(np.pi*t/ln)**1.5; i = int(d*SR); out[i:i+n] += s
+    return out * .3
+NAMED.update({'kiss': kiss, 'lampclick': lamp_click, 'hoot': hoot})
+
+def bedtimeabc_long(dur, shift=0):
+    E = .34; BEAT = 2*E; BAR = 3*BEAT
+    tr = Track(dur)
+    CH = {'F': ('F2', ['F4','A4','C5']), 'C': ('C2', ['E4','G4','C5']), 'Dm': ('D2', ['D4','F4','A4']), 'A#': ('A#1', ['D4','F4','A#4']),
+          'Gm': ('G1', ['D4','G4','A#4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(BA_A, BA_ACH), (None, ['F','Dm','A#','C','F','Dm','Gm','C']), (BA_B, BA_BCH), (BA_A, BA_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'F'),(None,'C')] + body[:nb - 3] + [([('F5',6)], 'F')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(soft_bass(rf, 1.8), t0, -.05, .6)
+            for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(harp_note(fr[idx], .9), t0 + k*E, -.35 + (k % 3)*.3, .2 if k else .26)
+            if bi % 2 == 0: tr.add(warm_pad(fr, 2*BAR + .4), t0, .1, .18)
+            if bi % 8 == 7: tr.add(celesta(fr[2]*2, 1.4), t0 + 4*E, .4, .18)
+        else:
+            tr.add(soft_bass(rf, 3.0), t0, 0, .6); tr.add(warm_pad(fr, 3.6), t0, .1, .26)
+            for k, f in enumerate(fr): tr.add(harp_note(f*2, 2.6), t0 + k*.14, -.3 + k*.3, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.15 + (2.4 if fin else .35)
+                    tr.add(cor_anglais(f, L), t0 + p*E, .05, .9)
+                p += ln
+    return tr.buf
