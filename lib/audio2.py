@@ -4195,3 +4195,62 @@ def bedtimeabc_long(dur, shift=0):
                     tr.add(cor_anglais(f, L), t0 + p*E, .05, .9)
                 p += ln
     return tr.buf
+
+# ---------- "10 Little Snowmen" (learning #36, The Big Four build snowmen): gentle 4/4 'snow stroll' in E-flat, beat .62 s –
+# ---------- guitar-harmonics lead (new: pure bell-like natural harmonics with a soft pluck), vibraphone off-beat chords with motor
+# ---------- tremolo, upright bass, soft felt 'snowball' kick on 1 + 3 (new), a sleigh-bell shimmer every 4 bars ----------
+SM_A = [[('G5',2),('A#5',2),('D#6',3),('D6',1)], [('C6',4),('G5',4)], [('G#5',2),('C6',2),('D#6',2),('C6',2)], [('A#5',6),('-',2)],
+        [('G5',2),('G#5',2),('A#5',2),('G5',2)], [('D6',3),('C6',1),('A#5',4)], [('A#5',2),('F5',2),('D5',2),('F5',2)], [('D#5',6),('-',2)]]
+SM_ACH = ['Eb','Cm','Ab','Bb','Eb','Gm','Bb','Eb']
+SM_B = [[('C6',2),('D#6',2),('C6',2),('G#5',2)], [('A#5',4),('G5',4)], [('G#5',2),('C6',2),('F6',3),('D#6',1)], [('D6',6),('-',2)],
+        [('D#6',2),('D6',2),('C6',2),('G5',2)], [('G#5',2),('C6',2),('G#5',2),('D#5',2)], [('F5',2),('G5',2),('G#5',2),('D6',2)], [('D#6',6),('-',2)]]
+SM_BCH = ['Ab','Eb','Fm','Bb','Cm','Ab','Bb','Eb']
+
+def harm_gtr(f, length):
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t) + .18*np.sin(2*np.pi*2*f*t)*np.exp(-t/.25) + .06*np.sin(2*np.pi*3*f*t)*np.exp(-t/.12)
+    s += band(rng.standard_normal(n), 1500, 6000) * np.exp(-t/.004) * .15
+    env = np.minimum(t/.004, 1) * np.exp(-t/1.1) * np.clip((length - t)/.1, 0, 1)
+    return s * env * .22
+
+def felt_kick():
+    n = int(.35*SR); t = tt(n)
+    s = np.sin(2*np.pi*np.cumsum(55 + 45*np.exp(-t/.03))/SR) * np.exp(-t/.11)
+    s += band(rng.standard_normal(n), 200, 1200) * np.exp(-t/.012) * .25
+    return s * .35
+NAMED.update({'feltkick': felt_kick})
+
+def snowmen_long(dur, shift=0):
+    BEAT = .62; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'Eb': ('D#2', ['D#4','G4','A#4']), 'Cm': ('C2', ['C4','D#4','G4']), 'Ab': ('G#1', ['C4','D#4','G#4']), 'Bb': ('A#1', ['D4','F4','A#4']),
+          'Gm': ('G1', ['D4','G4','A#4']), 'Fm': ('F1', ['C4','F4','G#4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(SM_A, SM_ACH), (SM_B, SM_BCH), (None, ['Eb','Cm','Ab','Bb','Eb','Gm','Ab','Bb']), (SM_A, SM_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'Eb'),(None,'Bb')] + body[:nb - 3] + [([('D#6',8)], 'Eb')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(upright(rf*2, 1.1), t0, -.05, .75); tr.add(upright(rf*3, .6), t0 + 2*BEAT, -.05, .55)
+            for b in (1, 3): tr.add(vibes(fr, .55), t0 + b*BEAT, -.25, .22)
+            tr.add(vibes([fr[1]*2, fr[2]*2], .3), t0 + 3*BEAT + E, .3, .1)
+            if bi >= 2:
+                for b in (0, 2): tr.add(felt_kick(), t0 + b*BEAT, 0, .5)
+                if bi % 4 == 3: tr.add(jingle(), t0 + 3*BEAT, .4, .12)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 2, 1, 2, 0, 2, 1, 2]): tr.add(harm_gtr(fr[idx]*2, .8), t0 + k*E, -.3 + (k % 3)*.3, .5)
+        else:
+            tr.add(upright(rf*2, 2.6), t0, 0, .75); tr.add(vibes(fr, 2.6), t0, -.25, .3)
+            for k, f in enumerate(fr): tr.add(harm_gtr(f*2, 2.6), t0 + k*.14, -.3 + k*.3, .5)
+            tr.add(jingle(), t0 + .6, .3, .15)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.1 + (2.4 if fin else .5)
+                    tr.add(harm_gtr(f, L), t0 + p*E, .05, 1.0)
+                p += ln
+    return tr.buf
