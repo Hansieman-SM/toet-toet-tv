@@ -4196,6 +4196,94 @@ def bedtimeabc_long(dur, shift=0):
                 p += ln
     return tr.buf
 
+# ---------- "Molly the Mixer" (episode en27, Toet's Helper Friends: an electric cement mixer makes stepping stones – SOFT and HARD):
+# ---------- rolling 6/8 'round and round' tune in G, eighth = .3 s – bass-clarinet lead (new: warm woody odd-harmonic reed in its
+# ---------- upper register with late vibrato), agogo bells on the dotted beats (new: two-tone metal bells), cabasa 'rolling drum'
+# ---------- shaker on every eighth with a turning accent (new), upright bass on 1 + 4, warm pad every bar;
+# ---------- sfx: 'pour' (thick concrete glug), 'knock' (two knocks on hard stone), 'squish' (paw in soft concrete) ----------
+MX_A = [[('D5',2),('G5',1),('B5',2),('A5',1)], [('G5',3),('D5',3)], [('E5',2),('G5',1),('C6',2),('B5',1)], [('A5',6)],
+        [('B5',2),('A5',1),('G5',2),('E5',1)], [('F#5',2),('A5',1),('D6',3)], [('C6',2),('B5',1),('A5',2),('F#5',1)], [('G5',6)]]
+MX_ACH = ['G','G','C','D','Em','D','D','G']
+MX_B = [[('E5',1),('G5',2),('B5',1),('E6',2)], [('D6',3),('B5',3)], [('C6',1),('A5',2),('E5',1),('A5',2)], [('B5',6)],
+        [('G5',2),('B5',1),('D6',2),('C6',1)], [('B5',2),('A5',1),('G5',2),('E5',1)], [('F#5',2),('G5',1),('A5',2),('C6',1)], [('B5',3),('G5',3)]]
+MX_BCH = ['Em','G','Am','Em','G','Em','D','G']
+
+def bass_clar(f, length):
+    n = int(length*SR); t = tt(n)
+    vib = 1 + .006*np.sin(2*np.pi*5.2*t) * np.clip((t - .25)/.3, 0, 1)
+    ph = 2*np.pi*f*np.cumsum(vib)/SR
+    s = np.sin(ph) + .42*np.sin(3*ph) + .22*np.sin(5*ph) + .1*np.sin(7*ph) + .08*np.sin(2*ph)
+    s = band(s, 70, 2600) + band(rng.standard_normal(n), 800, 3000) * .015
+    return s * np.minimum(t/.035, 1) * np.clip((length - t)/.08, 0, 1) * .2
+
+def agogo(f, length=.4):
+    n = int(length*SR); t = tt(n)
+    s = np.sin(2*np.pi*f*t)*np.exp(-t/.16) + .45*np.sin(2*np.pi*2.71*f*t)*np.exp(-t/.07) + .2*np.sin(2*np.pi*4.1*f*t)*np.exp(-t/.03)
+    s += band(rng.standard_normal(n), 2500, 8000) * np.exp(-t/.003) * .3
+    return s * np.minimum(t/.001, 1) * .22
+
+def cabasa(length=.22, acc=1.0):
+    n = int(length*SR); t = tt(n)
+    s = band(rng.standard_normal(n), 3500, 11000) * np.minimum(t/.012, 1) * np.exp(-t/(.03 + .03*acc))
+    return s * .3 * acc
+
+def pour(length=2.4):
+    n = int(length*SR); t = tt(n); out = band(rng.standard_normal(n), 60, 500) * .35 * (.6 + .4*np.sin(2*np.pi*3*t))
+    for k in range(int(length*5)):
+        st = int((k/5 + rng.random()*.08)*SR); m = int(.12*SR)
+        if st + m > n: break
+        tb = tt(m); out[st:st+m] += np.sin(2*np.pi*np.cumsum(140 + 160*tb/.12)/SR) * np.exp(-tb/.05) * .5
+    return out * np.minimum(t/.15, 1) * np.clip((length - t)/.4, 0, 1)
+
+def knock():
+    out = np.zeros(int(.8*SR))
+    for d in (0, .32):
+        n = int(.18*SR); t = tt(n)
+        s = (np.sin(2*np.pi*420*t)*np.exp(-t/.025) + .5*np.sin(2*np.pi*1130*t)*np.exp(-t/.012)) + band(rng.standard_normal(n), 800, 4000)*np.exp(-t/.006)*.6
+        i = int(d*SR); out[i:i+n] += s
+    return out * .7
+
+def squish():
+    n = int(.6*SR); t = tt(n)
+    f = 260 + 500*np.clip(t/.35, 0, 1)
+    s = band(rng.standard_normal(n), 200, 1400) * (.5 + .5*np.sin(2*np.pi*np.cumsum(f)/SR/40))
+    s += np.sin(2*np.pi*np.cumsum(90 + 60*np.sin(2*np.pi*7*t))/SR) * .4
+    return s * np.minimum(t/.03, 1) * np.exp(-t/.2) * .6
+NAMED.update({'pour': pour, 'knock': knock, 'squish': squish})
+
+def mixer_long(dur, shift=0):
+    E = .3; BAR = 6*E
+    tr = Track(dur)
+    CH = {'G': ('G1', ['B3','D4','G4']), 'C': ('C2', ['C4','E4','G4']), 'D': ('D2', ['A3','D4','F#4']),
+          'Em': ('E2', ['B3','E4','G4']), 'Am': ('A1', ['A3','C4','E4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(MX_A, MX_ACH), (MX_B, MX_BCH), (None, ['G','C','D','G','Em','Am','D','G']), (MX_A, MX_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'G'),(None,'D')] + body[:nb - 3] + [([('G5',6)], 'G')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(upright(rf*2, .8), t0, -.05, .75); tr.add(upright(rf*3, .7), t0 + 3*E, -.05, .6)
+            tr.add(warm_pad(fr, BAR), t0, 0, .1)
+            for k in range(6): tr.add(cabasa(.22, 1.0 if k in (0, 3) else .55), t0 + k*E, .35 - k*.12, .5)
+            if bi >= 2:
+                tr.add(agogo(freq('D6', shift)), t0 + 2*E, -.4, .3); tr.add(agogo(freq('A5', shift)), t0 + 5*E, -.3, .3)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1]): tr.add(bass_clar(fr[idx], .28), t0 + k*E, -.2 + (k % 3)*.2, .45)
+        else:
+            tr.add(upright(rf*2, 2.4), t0, 0, .75); tr.add(warm_pad(fr, 2.6), t0, 0, .15)
+            tr.add(agogo(freq('G5', shift), .8), t0 + .5, -.3, .3)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift) / 2; L = ln*E*1.05 + (2.2 if fin else .05)
+                    tr.add(bass_clar(f, L), t0 + p*E, .05, 1.0)
+                p += ln
+    return tr.buf
+
 # ---------- "10 Little Snowmen" (learning #36, The Big Four build snowmen): gentle 4/4 'snow stroll' in E-flat, beat .62 s –
 # ---------- guitar-harmonics lead (new: pure bell-like natural harmonics with a soft pluck), vibraphone off-beat chords with motor
 # ---------- tremolo, upright bass, soft felt 'snowball' kick on 1 + 3 (new), a sleigh-bell shimmer every 4 bars ----------
@@ -4252,5 +4340,80 @@ def snowmen_long(dur, shift=0):
                 if note != '-':
                     f = freq(note, shift); L = ln*E*1.1 + (2.4 if fin else .5)
                     tr.add(harm_gtr(f, L), t0 + p*E, .05, 1.0)
+                p += ln
+    return tr.buf
+
+# ---------- "Number Birdhouses" (learning #37, Can You Find It? with Little Truck Toet, ten numbered birdhouses in a snowy garden):
+# ---------- gentle 4/4 'bird-hop' tune in D, beat .58 s – autoharp lead (new: picked metal zither string with a sympathetic
+# ---------- shimmer of the other strings), soft autoharp strums on 1 + 3 (new), guiro scrape on 4 (new), pizzicato bass;
+# ---------- sfx: 'flutter' (soft little wing beats), 'birdpeep' (two tiny high peeps) ----------
+BH_A = [[('F#5',2),('A5',2),('D6',2),('A5',2)], [('B5',3),('A5',1),('F#5',4)], [('G5',2),('B5',2),('E6',2),('D6',2)], [('C#6',6),('-',2)],
+        [('D6',2),('C#6',2),('B5',2),('A5',2)], [('G5',2),('B5',2),('A5',2),('F#5',2)], [('E5',2),('G5',2),('F#5',2),('E5',2)], [('D5',6),('-',2)]]
+BH_ACH = ['D','G','Em','A','Bm','G','A','D']
+BH_B = [[('A5',3),('B5',1),('A5',2),('F#5',2)], [('G5',2),('E5',2),('B4',4)], [('C#5',2),('E5',2),('A5',2),('G5',2)], [('F#5',6),('-',2)],
+        [('B5',2),('A5',2),('G5',2),('B5',2)], [('A5',2),('F#5',2),('D5',2),('F#5',2)], [('E5',3),('F#5',1),('G5',2),('C#5',2)], [('D5',6),('-',2)]]
+BH_BCH = ['D','Em','A','D','G','D','A','D']
+
+def autoharp(f, length):
+    n = int(length*SR); t = tt(n)
+    s = sum((1/k**1.1) * np.sin(2*np.pi*k*f*(1 + .0007*k)*t) * np.exp(-t*(1.1 + .6*k)) for k in range(1, 9))
+    sh = sum(np.sin(2*np.pi*f*r*t + r) for r in (1.5, 2.0, 2.5, 3.0)) * np.exp(-t/1.4) * np.minimum(t/.08, 1) * .05   # sympathetic strings
+    s = s + sh + band(rng.standard_normal(n), 2500, 8000) * np.exp(-t/.003) * .2
+    return s * np.minimum(t/.002, 1) * np.clip((length - t)/.12, 0, 1) * .3
+
+def autoharp_strum(freqs, length=1.2, up=False):
+    n = int(length*SR); out = np.zeros(n); fs = sorted(freqs + [f*2 for f in freqs])
+    if up: fs = fs[::-1]
+    for k, f in enumerate(fs):
+        i = int(k*.016*SR); s = autoharp(f, length - k*.016)
+        out[i:i+len(s)] += s[:n-i] * .5
+    return out
+
+def guiro(length=.32):
+    n = int(length*SR); t = tt(n)
+    teeth = (np.sin(2*np.pi*np.cumsum(28 + 20*t/length)/SR) > .6).astype(float)
+    s = band(rng.standard_normal(n), 1800, 5500) * (.35 + .65*teeth) * np.sin(np.pi*t/length)
+    return s * .22
+
+def flutter(length=.7):
+    n = int(length*SR); t = tt(n)
+    beats = np.abs(np.sin(2*np.pi*11*t)) ** 3
+    return band(rng.standard_normal(n), 500, 3000) * beats * np.sin(np.pi*t/length) * .35
+
+def bird_peep():
+    out = np.zeros(int(.45*SR))
+    for d, f0, f1 in ((0, 3300, 3900), (.16, 3500, 4200)):
+        m = int(.09*SR); t = tt(m); s = osc(fcurve([(0, f0), (.09, f1)], m), 'sine') * np.sin(np.pi*t/.09)
+        i = int(d*SR); out[i:i+m] += s
+    return out * .35
+NAMED.update({'flutter': flutter, 'birdpeep': bird_peep, 'guiro': guiro})
+
+def birdhouse_long(dur, shift=0):
+    BEAT = .58; E = BEAT/2; BAR = 4*BEAT
+    tr = Track(dur)
+    CH = {'D': ('D2', ['D4','F#4','A4']), 'G': ('G1', ['D4','G4','B4']), 'Em': ('E2', ['E4','G4','B4']), 'A': ('A1', ['C#4','E4','A4']),
+          'Bm': ('B1', ['D4','F#4','B4'])}
+    nb = int(dur // BAR); body = []; i = 0
+    cyc = [(BH_A, BH_ACH), (BH_B, BH_BCH), (None, ['D','Bm','G','A','D','Em','A','D']), (BH_A, BH_ACH)]
+    while len(body) < nb - 3:
+        m, c = cyc[i % 4]; body += list(zip(m if m else [None]*8, c)); i += 1
+    song = [(None,'D'),(None,'A')] + body[:nb - 3] + [([('D6',8)], 'D')]
+    last = len(song) - 1
+    for bi, (mel, ch) in enumerate(song):
+        t0 = bi*BAR; root, tri = CH[ch]; fin = bi == last; fr = [freq(nn, shift) for nn in tri]; rf = freq(root, shift)
+        if not fin:
+            tr.add(pizz_bass(rf*2, .6), t0, -.05, .8); tr.add(pizz_bass(rf*3, .5), t0 + 2*BEAT, -.05, .6)
+            tr.add(autoharp_strum(fr, 1.1), t0, -.3, .3); tr.add(autoharp_strum(fr, .9, up=True), t0 + 2*BEAT, .3, .2)
+            if bi >= 2: tr.add(guiro(), t0 + 3*BEAT, .35, .5)
+            if mel is None and bi >= 2:
+                for k, idx in enumerate([0, 1, 2, 1, 2, 1, 0, 1]): tr.add(autoharp(fr[idx]*2, .9), t0 + k*E, -.3 + (k % 3)*.3, .45)
+        else:
+            tr.add(pizz_bass(rf*2, 2.0), t0, 0, .8); tr.add(autoharp_strum(fr, 3.0), t0, -.2, .35)
+        if mel:
+            p = 0
+            for note, ln in mel:
+                if note != '-':
+                    f = freq(note, shift); L = ln*E*1.2 + (2.6 if fin else .5)
+                    tr.add(autoharp(f, L), t0 + p*E, .05, 1.0)
                 p += ln
     return tr.buf
