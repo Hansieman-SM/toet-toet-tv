@@ -2,6 +2,8 @@
 import sys, json, subprocess, os
 sys.path.insert(0, 'lib')
 from audio2 import *
+from audio_warmcold import warmcold_long
+from audio_spaceabc import spaceabc_long
 
 info = json.loads(subprocess.run(['node', sys.argv[1]], capture_output=True, text=True, check=True, env=dict(os.environ, EVENTS='1')).stdout)
 dur = info['dur']; m = info['music'] or {}
@@ -70,6 +72,8 @@ elif kind == 'seesaw': music = seesaw_long(dur, m.get('shift', 0))
 elif kind == 'bedtimeabc': music = bedtimeabc_long(dur, m.get('shift', 0))
 elif kind == 'snowmen': music = snowmen_long(dur, m.get('shift', 0))
 elif kind == 'birdhouse': music = birdhouse_long(dur, m.get('shift', 0))
+elif kind == 'warmcold': music = warmcold_long(dur, m.get('shift', 0))
+elif kind == 'spaceabc': music = spaceabc_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]
