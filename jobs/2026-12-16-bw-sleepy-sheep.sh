@@ -1,4 +1,5 @@
 #!/bin/bash
+# rev2 (QC): shepherd's hut moved down + smaller, smoke curls kept low – the smoke touched the top edge in the first render.
 # Daily B&W sensory #42 (90 min): Sleepy Sheep – ep/bwd_sheep.js (white woolly friends with gentle faces on black: sheep grazing
 # (black face, curly fleece, head dips and comes up chewing), lamb hopping on the spot, sheep jumping back and forth over a little
 # fence (a star pops up at every landing), ram with curly horns nodding, knitting basket with a face (needles click, striped scarf waves),

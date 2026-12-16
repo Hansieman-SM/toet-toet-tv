@@ -185,10 +185,10 @@ function puppy(t) {
 function hut(t) {
   const k = cyc(t, 16), peek = k < .35 ? 0 : k < .45 ? Math.sin((k - .35) / .1 * Math.PI / 2) : k < .8 ? 1 : k < .9 ? Math.cos((k - .8) / .1 * Math.PI / 2) : 0;
   grass(-210, 210, 186);
-  // chimney + smoke curls
+  // chimney + smoke curls (kept low: the hut bobs up near the top of the frame)
   x.beginPath(); x.roundRect(92, -150, 26, 50, 4); fill(); outline(4.5);
   for (let i = 0; i < 3; i++) { const kk = cyc(t + i * 80 / 3, 48); x.save(); x.globalAlpha *= Math.sin(Math.PI * kk) * .9;
-    x.beginPath(); x.arc(108 + Math.sin(kk * TAU) * 14 + kk * 30, -168 - kk * 70, 8 + kk * 12, 0, TAU * .8); line(4); x.restore(); }
+    x.beginPath(); x.arc(108 + Math.sin(kk * TAU) * 12 + kk * 26, -164 - kk * 38, 7 + kk * 7, 0, TAU * .8); line(4); x.restore(); }
   // curved roof
   x.beginPath(); x.moveTo(-170, -40); x.quadraticCurveTo(0, -170, 170, -40); x.lineTo(170, -30); x.lineTo(-170, -30); x.closePath(); fill(); outline(6);
   for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(-170 + i * 57, -34); x.lineTo(-170 + i * 57, -30 - (1 - Math.abs(i - 3) / 3) * 80 - 20); line(3, BK); }
@@ -319,6 +319,6 @@ const up = f => t => { x.translate(0, -30 + TDY); f(t); };
 L.scene({
   seed: 4343,
   figs: [[up(grazer), .72, 'sway'], [up(lamb), .82, 'sway'], [up(jumper), .80, 'sway'], [up(ram), .72, 'sway'], [up(knitting), .74, 'sway'],
-         [up(puppy), .74, 'sway'], [up(hut), .74, 'sway'], [up(moonCloud), .78, 'sway'], [up(bell), .66, 'sway'], [up(spinWheel), .76, 'sway']],
+         [up(puppy), .74, 'sway'], [t => { x.translate(0, 6 + TDY); hut(t); }, .68, 'sway'], [up(moonCloud), .78, 'sway'], [up(bell), .66, 'sway'], [up(spinWheel), .76, 'sway']],
   bg, end: up(sleepyEnd), scale: 1.3,
 });
