@@ -1,4 +1,5 @@
 #!/bin/bash
+# rev2 (QC): popcorn kernels popped too high and touched the top edge in the first render – lower pops, re-render.
 # Daily B&W sensory #43 (THEMES #44, 90 min): Little Fair – ep/bwd_fair.js (friendly fairground things with gentle faces, white on
 # black: carousel horse going up and down on its striped pole, little carousel with a turning striped canopy and waving flag, Ferris
 # wheel with upright gondolas and twinkling rim lights, teacup ride spinning with a waving bunny, popcorn box with popping kernels,

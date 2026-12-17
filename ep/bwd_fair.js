@@ -140,7 +140,7 @@ function teacup(t) {
 }
 // 5. popcorn box with a face, kernels popping up and falling back
 function popcorn(t) {
-  for (let i = 0; i < 6; i++) { const k = cyc(t + i * 7, 40), h = Math.sin(Math.PI * k) * (90 + i * 14), px = -60 + i * 24 + Math.sin(i * 3) * 10;
+  for (let i = 0; i < 6; i++) { const k = cyc(t + i * 7, 40), h = Math.sin(Math.PI * k) * (40 + i * 8), px = -60 + i * 24 + Math.sin(i * 3) * 10;
     const pop = (cx, cy, r) => { for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; disc(cx + Math.cos(a) * r * .55, cy + Math.sin(a) * r * .55, r * .55, 3.5); } dot(cx, cy, r * .55); };
     pop(px, -90 - h, 14); }
   // heap on top
