@@ -9,6 +9,7 @@ from audio_leftright import leftright_long
 from audio_santalost import santalost_long
 from audio_whofirst import whofirst_long
 from audio_clothesabc import clothesabc_long
+from audio_elves import elves_long
 
 info = json.loads(subprocess.run(['node', sys.argv[1]], capture_output=True, text=True, check=True, env=dict(os.environ, EVENTS='1')).stdout)
 dur = info['dur']; m = info['music'] or {}
@@ -84,6 +85,7 @@ elif kind == 'leftright': music = leftright_long(dur, m.get('shift', 0))
 elif kind == 'santalost': music = santalost_long(dur, m.get('shift', 0))
 elif kind == 'whofirst': music = whofirst_long(dur, m.get('shift', 0))
 elif kind == 'clothesabc': music = clothesabc_long(dur, m.get('shift', 0))
+elif kind == 'elves': music = elves_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]
