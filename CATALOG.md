@@ -97,6 +97,7 @@
 | 2026-12-18 | Learning – Can You Find It? #38 (2:23) | Santa's Lost Things with The Big Four – one big look-and-find picture on a snowy Christmas night; Santa (own design, standing) lost hat (on Nico's horn), bell (acacia), boot (snowdrift), lantern (right acacia), mitten (snowman's arm), sack (behind a rock); picture hint, 3-dot pause, round light on the thing, Santa puts it on; recap of six word cards, sleigh flies over, "Merry Christmas!". New music: cor anglais, bowed psaltery, ice harp, 4/4, G | EN | ep/learn40_santalost.js + lib/audio_santalost.py | YT 2026-12-19 14:00 |
 | 2026-12-19 | Story ep (2:20) | The Big Four – Who Goes First? – bright winter morning on a snowy sledding hill (new side-view scene: line at the top, slope, friends gather below); one little red sled with ONE seat, "Me first!" – Bump!; Mouse: "Let's make a line!"; wooden board 1st–5th; "Who is first?" … "Who is fifth?" with 3-dot pause: Leo, Ella, Nico, Boris ("Good waiting, Boris!"), Mouse slide down one by one; five sleds in a row "All together!"; recap first–fifth. Learning: ordinal numbers, waiting in line. New music: steam calliope + jaw harp, 6/8, G | EN | ep/en30_whofirst.js + lib/audio_whofirst.py | YT 2026-12-20 16:00 |
 | 2026-12-19 | Learning – ABC #14 (2:51) | Clothes ABC with Little Truck Toet – bright winter shopping street with pastel shops, Kiki the kitten; letter on a big coat button, open wardrobe with an original smiling piece of clothing, word card (Apron, Boots, Cap, Dress, Earmuffs, Flip-flops, Gloves, Hat, Ice skates, Jeans, Kilt, Laces, Mittens, Necktie, Overalls, Pajamas, Quilted coat, Raincoat, Socks, T-shirt, Underpants, Vest, Woolly sweater, X is a stitch, Yarn, Zipper); recap A–Z. New music: concertina, harp guitar, quiet treadle sewing machine, D | EN | ep/learn41_clothes_abc.js + lib/audio_clothesabc.py | YT 2026-12-20 14:00 |
+| 2026-12-20 | Learning – Counting #42 (2:16) | 10 Little Elves with The Big Four – still snowy winter evening, a big fir tree that is a little house (round red door, warm windows); ten little elves (own design, each its own colour, hat, hair, skin tone) trot out one by one to one long row and ring a golden hand bell (ten rising notes); tray of hats; at TEN they play a small original bell tune; recap 1–10; tree lights, elf parade, "Merry Christmas!"; new music elves_long (hurdy-gurdy, hammered strings, wooden-clog taps, pizzicato bass, 4/4, D) | ep/learn42_elves.js + lib/audio_elves.py | YT 2026-12-21 14:00 |
 
 ## Shorts (English)
 | Date made | Title | Source | Scheduled |
@@ -204,6 +205,8 @@
 | 2026-12-18 | Santa's Lost Things – Can you find the hat, bell & boot? | ep/learn40_santalost.js 15.1–59.9 s | YT 2026-12-19 17:00 · Instagram 17:15 · TikTok 17:30 |
 | 2026-12-19 | Who Goes First? – Waiting in line (Boris is fourth, Mouse is fifth, all five sleds together) | ep/en30_whofirst.js 75.2–116.6 s | YT 2026-12-20 12:00 · Instagram 12:15 · TikTok 12:30 |
 | 2026-12-19 | Clothes ABC – R is for Raincoat… Z is for Zipper! | ep/learn41_clothes_abc.js 96.0–141.2 s | YT 2026-12-20 17:00 · Instagram 17:15 · TikTok 17:30 |
+| 2026-12-20 | 10 Little Elves – nine, ten! and the bell tune | ep/learn42_elves.js 70.0–99.6 s | YT 2026-12-21 12:00 · Instagram 12:15 · TikTok 12:30 |
+| 2026-12-20 | Christmas Ornaments – black & white for babies (cuckoo clock, glass drop, nutcracker; sleepy gnome + bird) | ep/bwd_ornaments.js T0=48, 48 s | YT 2026-12-21 17:00 · Instagram 17:15 · TikTok 17:30 |
 
 ## Theme ideas not used yet
 night farm, savanna sunset (Big Four sleeping), rainy window & cozy room, butterflies & flower garden, bedtime train journey with Toet (night countryside).
@@ -259,6 +262,7 @@ night farm, savanna sunset (Big Four sleeping), rainy window & cozy room, butter
 - 2026-12-18 12:30 10 Little Polar Bears · 17:30 Snowy Panda Grove
 - 2026-12-19 12:30 Left or Right? · 17:30 Santa's Lost Things
 - 2026-12-20 12:30 Who Goes First? · 17:30 Clothes ABC
+- 2026-12-21 12:30 10 Little Elves · 17:30 Christmas Ornaments
 - 2026-12-15 12:30 10 Little Snowmen · 17:30 Sleepy Harbour
 
 ## English remakes of the Dutch videos (2026-10-28, jobs/en-remake-*.sh, scripts *_en.js via tools/make_en.py + en/translations.json)
@@ -324,6 +328,7 @@ Holiday calendar for the daily task (make ~3 days ahead, gentle, never scary): N
 | 2026-12-17 | Little Fair – B&W Baby Sensory #44 (carousel horse going up and down on a striped pole, little carousel with a turning striped canopy, Ferris wheel with upright gondolas and twinkling rim lights, teacup ride with a waving bunny, popcorn box with popping kernels, swirling cotton-candy cloud with a face, ticket booth with a sliding ticket, striped helter-skelter with a little bear sliding down, swing ride with chairs swinging out, spinning pinwheel – all with faces; bunting flags, twinkling bulbs; outro sleepy Ferris wheel + carousel horse asleep under a crescent moon; music box/kalimba/celesta, no ambient, 3/4, D; last 20 min dimmer) | ep/bwd_fair.js + ep/bwd_fair_music.py | YT 2026-12-18 19:30 |
 | 2026-12-18 | Fairy Tale Friends – B&W Baby Sensory #45 (castle with waving flags + drawbridge, baby dragon puffing hearts, unicorn with a spiral horn, crown on a tasselled cushion, star wand with a glittering arc, knight bear with an opening visor + heart shield, treasure chest with stars, magic beanstalk with a smiling bean, magic hat with hopping stars, fairy with round wings – all with faces; stars, hill line with two tiny towers; outro castle + baby dragon asleep under a crescent moon; harp/flute/celesta + soft night, 4/4, F; last 20 min dimmer) | ep/bwd_fairytale.js + ep/bwd_fairytale_music.py | YT 2026-12-19 19:30 |
 | 2026-12-19 | Paper Friends – B&W Baby Sensory #46 (origami crane, paper boat on paper waves, origami fox, opening paper fan, three paper-doll bears, hopping origami frog, accordion dachshund, mouse in a paper hat, pop-up heart card, origami bunny – with faces and crisp fold lines; strings of paper stars; outro bunny + crane asleep under a paper moon; vibes/guitar/harp, no ambient, 3/4, B-flat; last 20 min dimmer) | ep/bwd_paper.js + ep/bwd_paper_music.py | YT 2026-12-20 19:30 |
+| 2026-12-20 | Christmas Ornaments – B&W Baby Sensory #47 (ornaments swinging on ribbons: rocking horse, nutcracker, glass bird, turning straw star, walnut-shell cradle with a sleeping mouse, knitted mini jumper, gnome with a long beard, cuckoo clock, orange slice with cinnamon sticks, glass drop with a snowy village; fir twigs + beads; outro gnome + glass bird asleep under a crescent moon; celesta/guitar/cello + soft fireplace, 4/4, E; last 20 min dimmer) | ep/bwd_ornaments.js + ep/bwd_ornaments_music.py | YT 2026-12-21 19:30 |
 ## Instagram (@toet.friends, since 2026-11-02)
 - 2026-11-02 12:15 Reel: Who Is the Biggest? · 17:15 Reel: Birthday Cake!
 - 2026-11-04 12:15 Reel: Who Lives Here? · 17:15 Reel: Sleepy Farm
@@ -371,3 +376,4 @@ Holiday calendar for the daily task (make ~3 days ahead, gentle, never scary): N
 - 2026-12-18 12:15 Reel: 10 Little Polar Bears · 17:15 Reel: Snowy Panda Grove
 - 2026-12-19 12:15 Reel: Left or Right? · 17:15 Reel: Santa's Lost Things
 - 2026-12-20 12:15 Reel: Who Goes First? · 17:15 Reel: Clothes ABC
+- 2026-12-21 12:15 Reel: 10 Little Elves · 17:15 Reel: Christmas Ornaments
