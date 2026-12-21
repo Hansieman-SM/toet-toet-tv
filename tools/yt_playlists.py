@@ -29,7 +29,10 @@ def call(method, path, params=None, body=None, tries=1):
         try: return json.load(urllib.request.urlopen(req))
         except urllib.error.HTTPError as e:
             if n + 1 < tries and e.code in (404, 409, 500, 503): time.sleep(5 * (n + 1)); continue
-            raise
+            body = e.read().decode()[:400]
+            if 'quotaExceeded' in body:
+                print('STOP: YouTube API daily quota used up (10,000 units, resets at midnight Pacific time) – the rest follows in the next nightly run.'); sys.exit(1)
+            print('API error', e.code, method, path, body); raise
 
 def pages(path, params):
     out, tok = [], None
