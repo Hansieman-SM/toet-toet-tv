@@ -5,7 +5,7 @@ Also (Hans, 2026-11-21): sets the language settings that Metricool cannot send �
 (snippet.defaultAudioLanguage / defaultLanguage) and 'no paid promotion' – on every NEW video (published since LANG_SINCE, default
 2026-11-21; older videos, incl. the Dutch ones, are never touched). Only those fields change; title, description, tags, category and
 made-for-kids stay exactly as they are. (Caption certification has no API field – it is optional and not needed for our videos.)"""
-import json, os, sys, urllib.request, urllib.parse, urllib.error
+import json, os, sys, time, urllib.request, urllib.parse, urllib.error
 
 CID, SEC, RT = (os.environ.get(k, '').strip() for k in ('YT_CLIENT_ID', 'YT_CLIENT_SECRET', 'YT_REFRESH_TOKEN'))
 if not (CID and SEC and RT):
@@ -20,11 +20,16 @@ def token():
         print('ERROR getting a Google access token:', e.code, e.read().decode()[:300]); sys.exit(1)
 TOK = token()
 
-def call(method, path, params=None, body=None):
+def call(method, path, params=None, body=None, tries=1):
+    # tries > 1: retry on 404/409/5xx – a playlist that was JUST created is not visible to the API for a few seconds
     url = API + path + ('?' + urllib.parse.urlencode(params) if params else '')
-    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={'Authorization': 'Bearer ' + TOK, 'Content-Type': 'application/json'})
-    return json.load(urllib.request.urlopen(req))
+    for n in range(tries):
+        req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                     headers={'Authorization': 'Bearer ' + TOK, 'Content-Type': 'application/json'})
+        try: return json.load(urllib.request.urlopen(req))
+        except urllib.error.HTTPError as e:
+            if n + 1 < tries and e.code in (404, 409, 500, 503): time.sleep(5 * (n + 1)); continue
+            raise
 
 def pages(path, params):
     out, tok = [], None
@@ -42,7 +47,7 @@ def match(rule, title):
     t = title.lower()
     return all(w in t for w in rule.get('all', [])) and (not rule.get('any') or any(w in t for w in rule['any'])) and not any(w in t for w in rule.get('not', []))
 
-added = 0; members = {}
+added = 0; members = {}; errors = 0
 for vid, title in videos:
     if '#shorts' in title.lower() or title in ('Private video', 'Deleted video'): continue
     rule = next((r for r in rules if match(r, title)), None)
@@ -54,15 +59,18 @@ for vid, title in videos:
             mine[name] = call('POST', 'playlists', {'part': 'snippet,status'},
                               {'snippet': {'title': name, 'description': rule.get('description', '')}, 'status': {'privacyStatus': 'public'}})['id']
         else: mine[name] = 'DRY'
+        members[mine[name]] = set()   # brand-new playlist is empty – don't list it (API 404s for a few seconds after creation)
     pid = mine[name]
     if pid not in members:
         members[pid] = set() if pid == 'DRY' else {i['contentDetails']['videoId'] for i in pages('playlistItems', {'part': 'contentDetails', 'playlistId': pid})}
     if vid in members[pid]: continue
     print(f'add: {title}  ->  {name}')
     if not DRY:
-        call('POST', 'playlistItems', {'part': 'snippet'}, {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}})
+        try: call('POST', 'playlistItems', {'part': 'snippet'}, {'snippet': {'playlistId': pid, 'resourceId': {'kind': 'youtube#video', 'videoId': vid}}}, tries=5)
+        except urllib.error.HTTPError as e:
+            print('  ERROR adding', vid, e.code, e.read().decode()[:200]); errors += 1; continue
     members[pid].add(vid); added += 1
-print(f'done – {added} video(s) added to playlists')
+print(f'done – {added} video(s) added to playlists' + (f', {errors} error(s)' if errors else ''))
 
 # ---- language settings for new videos ----
 SINCE = os.environ.get('LANG_SINCE', '2026-11-21T00:00:00Z')
@@ -82,3 +90,4 @@ for k in range(0, len(ids), 50):
             print('paid promotion -> no:', sn['title'])
             if not DRY: call('PUT', 'videos', {'part': 'paidProductPlacementDetails'}, {'id': v['id'], 'paidProductPlacementDetails': {'hasPaidProductPlacement': False}})
 print(f'done – language set on {fixed} new video(s)')
+if errors: sys.exit(1)
