@@ -13,6 +13,8 @@ from audio_elves import elves_long
 from audio_kiki import kiki_long
 from audio_bakingabc import bakingabc_long
 from audio_lexi import lexi_long
+from audio_bunnies import bunnies_long
+from audio_shapetree import shapetree_long
 
 info = json.loads(subprocess.run(['node', sys.argv[1]], capture_output=True, text=True, check=True, env=dict(os.environ, EVENTS='1')).stdout)
 dur = info['dur']; m = info['music'] or {}
@@ -92,6 +94,8 @@ elif kind == 'elves': music = elves_long(dur, m.get('shift', 0))
 elif kind == 'kiki': music = kiki_long(dur, m.get('shift', 0))
 elif kind == 'bakingabc': music = bakingabc_long(dur, m.get('shift', 0))
 elif kind == 'lexi': music = lexi_long(dur, m.get('shift', 0))
+elif kind == 'bunnies': music = bunnies_long(dur, m.get('shift', 0))
+elif kind == 'shapetree': music = shapetree_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]
