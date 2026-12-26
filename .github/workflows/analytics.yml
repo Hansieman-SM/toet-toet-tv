@@ -1,0 +1,26 @@
+name: Weekly YouTube analytics report
+on:
+  schedule:
+    - cron: '13 5 * * 1'   # Monday 06:13 Amsterdam (winter) – before the 07:31 daily batch, which reads the report
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read YouTube Analytics (read-only) and write reports/analytics/
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 tools/yt_analytics.py
+      - name: Commit the report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/analytics
+          git commit -m "Analytics report $(date +%F)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 10; done; exit 1
