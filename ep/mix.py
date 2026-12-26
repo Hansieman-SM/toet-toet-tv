@@ -18,6 +18,8 @@ from audio_shapetree import shapetree_long
 from audio_howmany import howmany_long
 from audio_gritter import gritter_long
 from audio_homeabc import homeabc_long
+from audio_scarves import scarves_long
+from audio_owls import owls_long
 
 info = json.loads(subprocess.run(['node', sys.argv[1]], capture_output=True, text=True, check=True, env=dict(os.environ, EVENTS='1')).stdout)
 dur = info['dur']; m = info['music'] or {}
@@ -102,6 +104,8 @@ elif kind == 'shapetree': music = shapetree_long(dur, m.get('shift', 0))
 elif kind == 'howmany': music = howmany_long(dur, m.get('shift', 0))
 elif kind == 'gritter': music = gritter_long(dur, m.get('shift', 0))
 elif kind == 'homeabc': music = homeabc_long(dur, m.get('shift', 0))
+elif kind == 'scarves': music = scarves_long(dur, m.get('shift', 0))
+elif kind == 'owls': music = owls_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
 duck = [tuple(d) for d in info['duck']]
