@@ -1,5 +1,6 @@
 #!/bin/bash
 # Learning series #48 (THEMES #46) – Counting: 10 Little Owls with The Big Four (ep/learn48_owls.js). Calm blue winter dusk; one long
+# Re-render 2026-12-26: the owls now fly off to the moon before the end card appears (no overlap).
 # snowy bough of a forked old tree across the picture (little icicles), the friends underneath. Ten little owls (own design: ear tufts,
 # big eyes with sleepy lids, chevron belly, each its own feather colour + knitted bobble scarf) glide in from the moon one by one,
 # land on their spot and hoot – ten notes going up. Tray of 10 owl faces, numeral + word; at TEN a little owl tune together;
