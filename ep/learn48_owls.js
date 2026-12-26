@@ -220,10 +220,14 @@ St.episode({
         const ex = ease(clamp((u - 7.0) / 4.2)), exm = u > 7.0 && ex < 1;
         friends(c, { x: { elephant: lerp(POS.elephant[0], -260, ex), lion: lerp(POS.lion[0], -200, ex), rhino: lerp(POS.rhino[0], 1160, ex), buffalo: lerp(POS.buffalo[0], 1240, ex) },
           mv: { elephant: exm, lion: exm, rhino: exm, buffalo: exm }, flipX: { elephant: false, lion: false, rhino: true, buffalo: true } });
-        x.save(); x.translate(0, -up); row(10, c.t, i => ({ wave: u > .8 && u < 9 ? clamp((u - .8 - i * .12) / .4) : 0, hoot: u > 3.4 && u < 4.4 && i % 2 ? .6 : 0, quiet: true })); x.restore();
+        // the owls wave, then fly off one by one towards the moon (all gone before the end card)
+        for (let i = 9; i >= 0; i--) { const [a, b] = SLOT(i), g = ease(clamp((u - 8.4 - (9 - i) * .22) / 1.7));
+          if (g <= 0) { owl(a, b, i, c.t, { wave: u > .8 && u < 8.2 ? clamp((u - .8 - i * .12) / .4) * clamp((8.2 - u) / .4) : 0, hoot: u > 3.4 && u < 4.4 && i % 2 ? .6 : 0, quiet: true }); continue; }
+          const px = lerp(a, MOON[0] - 30 + i * 3, g), py = lerp(b, MOON[1] + 30, g) - Math.sin(g * Math.PI) * 50;
+          owl(px, py, i, c.t, { fly: 1, s: lerp(OS, .4, g), alpha: 1 - clamp((g - .7) / .3), flip: false }); }
         snowfall(c.t, 22);
       },
       says: [['elephant', 'Good night, little owls!', .8, 3.8, BUBX.elephant + 70, BUBY, 28], ['rhino', 'Hoo, hoo!', 4.2, 6.6, BUBX.rhino, BUBY, 28]],
-      sfx: [[1.0, 'twinkle', .2], [3.4, 'owlhoot:F5:0.5', .25, -.3], [3.6, 'owlhoot:D5:0.5', .22, .3], [7.2, 'crunch', .22, -.5], [7.8, 'crunch', .22, .5], [8.4, 'crunch', .2, -.5], [9.0, 'crunch', .2, .5]] },
+      sfx: [[1.0, 'twinkle', .2], [3.4, 'owlhoot:F5:0.5', .25, -.3], [3.6, 'owlhoot:D5:0.5', .22, .3], [8.5, 'flap:2.6', .25, .4], [9.6, 'flap:2.4', .2, .6], [11.2, 'twinkle:D7', .2, .6], [7.2, 'crunch', .22, -.5], [7.8, 'crunch', .22, .5], [8.4, 'crunch', .2, -.5], [9.0, 'crunch', .2, .5]] },
   ],
 });
