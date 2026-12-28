@@ -18,6 +18,8 @@ for y in range(H): k = y / H; d.line([(0, y), (W, y)], fill=tuple(int(r1[i] + (r
 for i in range(14): x0, y0 = q((i * 173) % 1080), q((i * 311) % 1920); d.ellipse([x0 - q(30), y0 - q(30), x0 + q(30), y0 + q(30)], outline=(255, 255, 255), width=q(6))
 vw = W - q(80); vw -= vw % 2; vh = int(vw * (3 / 4 if a.crop else 9 / 16)); vh -= vh % 2; vy = q(560 if a.crop else 620); vx = (W - vw) // 2
 f1 = font(q(118 if len(a.title) < 14 else 92))
+_ts = 118 if len(a.title) < 14 else 92
+while _ts > 50 and d.textlength(a.title, font=f1) + q(12) > W - q(140): _ts -= 4; f1 = font(q(_ts))   # long titles: shrink so they stay well inside the frame (≥ 70 px margin)
 for dx, dy in [(-6,0),(6,0),(0,-6),(0,6),(-4,-4),(4,4),(-4,4),(4,-4)]: d.text((W/2+q(dx), q(300+dy)), a.title, font=f1, fill=INK, anchor='mm')
 d.text((W/2, q(300)), a.title, font=f1, fill='#ffd23f', anchor='mm')
 if a.sub: d.text((W/2, q(440)), a.sub, font=font(q(58), 'Bold'), fill='#ffffff', anchor='mm', stroke_width=q(4), stroke_fill=INK)
