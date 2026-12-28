@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-28: the two skating bunnies now follow each other (they no longer meet in the middle of the figure-eight).
 # Calm 90 min (EN): Snowy Mountain Morning – a soft pastel winter morning in the mountains (ep/mountain.js): a big sleepy smiling
 # sun with slowly turning rays, drifting clouds, three snowy peaks and a lilac ridge with snowy pines; a gondola cable across the
 # sky with two round cable cars gliding up and down (waving goat kid + red panda, marmot + raccoon); a wooden chalet with a snowy

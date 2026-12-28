@@ -159,8 +159,10 @@ function lake(t) {
   x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; x.lineCap = 'round'; [[-90, -10, 40], [30, 8, 60], [-20, 20, 30]].forEach(([a, b, l]) => { x.beginPath(); x.moveTo(LX + a, LY + b); x.lineTo(LX + a + l, LY + b - 4); x.stroke(); });
   // skate tracks: figure eight
   x.strokeStyle = 'rgba(150,170,215,.35)'; x.lineWidth = 1.4; x.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU; x.lineTo(LX + 110 * Math.sin(a), LY + 22 * Math.sin(2 * a)); } x.stroke();
-  // two bunnies in scarves skate slow figure-eights (30-s laps)
-  [[0, '#ef6f86'], [.5, '#7fb6ec']].forEach(([o, sc], i) => { const a = TAU * (t / 30 + o), px = LX + 110 * Math.sin(a), py = LY + 22 * Math.sin(2 * a) - 2, dir = Math.cos(a) >= 0 ? 1 : -1; bunny(px, py, t, sc, dir, i); });
+  // two bunnies in scarves skate slow figure-eights one behind the other (30-s laps)
+  // (one follows the other along the same path, so they never bump into each other; drawn back to front)
+  [[0, '#ef6f86'], [-.22, '#7fb6ec']].map(([o, sc], i) => { const a = TAU * (t / 30 + o), px = LX + 110 * Math.sin(a), py = LY + 22 * Math.sin(2 * a) - 2, dir = Math.cos(a) >= 0 ? 1 : -1; return [px, py, sc, dir, i]; })
+    .sort((p, q) => p[1] - q[1]).forEach(([px, py, sc, dir, i]) => bunny(px, py, t, sc, dir, i));
 }
 function bunny(px, py, t, scarf, dir, o) {
   x.save(); x.translate(px, py); x.scale(dir, 1);

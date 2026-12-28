@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-28: the two skating bunnies now follow each other (they no longer meet in the middle of the figure-eight).
 # Short: Snowy Mountain Morning – Little Truck Toet drives along the snowy mountain road, stops to say hello (a heart floats up)
 # and drives on; the cable cars glide by with waving friends, bunnies skate on the frozen lake, the marmot pops up and whistles
 # (from ep/mountain.js, T0=4, 46 s; no text in the source, full 16:9 frame)
