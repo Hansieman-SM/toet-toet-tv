@@ -216,7 +216,7 @@ St.episode({
       },
       sfx: Array.from({ length: 10 }, (_, i) => [2 + i * 1.25, `chime:${NOTES[i]}`, .55]).concat([[14.6, 'cheer', .35]]) },
     // 5 – evening: the cars wave their wipers bye-bye, Toet rolls away
-    { d: 16, draw: (u, c) => {
+    { d: 18, draw: (u, c) => {
         const p = lerp(SKY, .52, ease(clamp((u - .3) / 6)));
         const n = scene(c.t, { skyP: p, moon: ease(clamp((u - 2) / 4)) });
         const wave = clamp((u - 4.6) / .6) * clamp((9.0 - u) / .6);

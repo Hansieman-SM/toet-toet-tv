@@ -1,5 +1,6 @@
 #!/bin/bash
 # Learning series #51 (THEMES #49) – Counting: 10 Little Electric Cars with Little Truck Toet (ep/learn51_cars.js). Bright winter
+# Re-render 2026-12-29: last shot 2 s longer so Little Truck Toet has rolled away well before the subscribe pill.
 # morning at a little charging car park by the village; ten little electric cars (own design: round bubble body, windscreen eyes,
 # smile, each its own colour + winter touch – roof box, skis, bobble hat, flag, bow) drive in, roll back into their bay, the charging
 # post plugs in and a big battery fills up green with a rising note. Tray of 10, numeral + word; at TEN all cars are full and blink
