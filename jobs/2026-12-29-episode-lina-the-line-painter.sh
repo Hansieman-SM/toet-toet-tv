@@ -1,5 +1,6 @@
 #!/bin/bash
 # Episode (EN): Toet's Helper Friends – Lina the Line Painter (ep/en35_linepainter.js). Bright winter morning in the village; Kiki
+# Re-render 2026-12-29: the stripe numbers 1–5 now sit just above the crossing (they touched the bottom edge of the frame).
 # the kitten wants to cross the road, a little car whooshes past, there is no crossing. Lina the Line Painter (new character: sky-blue
 # ELECTRIC road-marking truck, white paint drum, yellow telescopic paint arm) sprays five white stripes across the road – One! … Five!
 # "How many stripes?" + 3-dot pause → "Five!" (stripes glow + numbers). Toet stops and waits, Kiki looks left… looks right… and crosses.

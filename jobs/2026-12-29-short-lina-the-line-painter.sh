@@ -1,5 +1,6 @@
 #!/bin/bash
 # Short: Lina the Line Painter – psssh, five white stripes across the road (One! … Five!), "How many stripes?" … "Five!"
+# Re-render 2026-12-29: the stripe numbers 1–5 now sit just above the crossing (they touched the bottom edge of the frame).
 # (from ep/en35_linepainter.js, 48.6 s + 46.0 s, full 16:9 frame – contains text + bubbles, so no crop)
 set -e; S=2026-12-29-short-lina-the-line-painter; O=release/$S; T=$(mktemp -d); mkdir -p $O
 python3 ep/mix.py ep/en35_linepainter.js $T/audio.wav

@@ -242,7 +242,7 @@ St.episode({
         stage({ k: () => ALL, glow: () => gl,
           scene: (uu, cc) => {
             lina(LF, cc.t, { mouth: cc.talk('lina'), look: -2, arm: { nx: LF + 40, fold: 1 } });
-            SX.slice().reverse().forEach((sx, r) => { const j = 4 - r; if (gl[j] > 0) C.bigText(String(r + 1), sx, RY1 + 28, 1, 34, NCOL[r]); });
+            SX.slice().reverse().forEach((sx, r) => { const j = 4 - r; if (gl[j] > 0) C.bigText(String(r + 1), sx + 6, RY0 - 20, 1, 34, NCOL[r]); });
             },
           kiki: (uu, cc) => kitten(KX, KY - (uu > 6 && uu < 8 ? Math.abs(Math.sin((uu - 6) * 5)) * 14 : 0), cc.t, KS, { mouth: cc.talk('kiki'), look: 1, tail: uu > 6 ? 7 : 2.4 }) })(u, c);
       },
