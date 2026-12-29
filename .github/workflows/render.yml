@@ -22,7 +22,9 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install --quiet numpy scipy pillow
+          pip install --quiet numpy scipy pillow pedalboard pyloudnorm
+          pip install --quiet --no-deps tinysoundfont
+          python3 -c "import pedalboard, pyloudnorm, tinysoundfont; print('audio libs ok')"
           npm install --no-audit --no-fund
       - name: Render and publish release
         env:

@@ -305,6 +305,42 @@ def laugh():
 ANIMAL = {'lion': roar, 'elephant': trumpet, 'rhino': snort, 'buffalo': bellow, 'mouse': squeak, 'cow': moo}
 
 # ---------------- mixen ----------------
+try:
+    import os
+    from pedalboard import Pedalboard, Reverb, Compressor, Limiter, HighpassFilter, LowShelfFilter, HighShelfFilter, Gain
+    import pyloudnorm
+    _HAVE_PB = True
+except ImportError:
+    import os
+    _HAVE_PB = False
+
+def master(M, F, lufs=-14.0):
+    """'Next level' mix (Hans 2026-12-29): music in a warm room, sound effects with a short room, gentle bus compression,
+    loudness -14 LUFS (YouTube reference) and a -1 dBTP limiter. M, F: (N,2) arrays normalised to peak 1."""
+    f32 = lambda a: np.ascontiguousarray(a.T, dtype=np.float32)
+    mus = Pedalboard([HighpassFilter(35), LowShelfFilter(cutoff_frequency_hz=160, gain_db=1.0), HighShelfFilter(cutoff_frequency_hz=9000, gain_db=-1.0),
+                      Reverb(room_size=.38, damping=.55, wet_level=.15, dry_level=.9, width=.9)])
+    sfx = Pedalboard([HighpassFilter(60), Reverb(room_size=.18, damping=.6, wet_level=.08, dry_level=.95, width=.7)])
+    m = mus(f32(M), SR).T[:len(M)]; f = sfx(f32(F), SR).T[:len(F)]
+    mix = m*.62 + f*.9
+    bus = Pedalboard([Compressor(threshold_db=-16, ratio=2.0, attack_ms=20, release_ms=180)])
+    mix = bus(f32(mix), SR).T
+    meter = pyloudnorm.Meter(SR); cur = meter.integrated_loudness(mix)
+    if np.isfinite(cur): mix = mix * 10 ** ((lufs - cur) / 20)
+    return limit(mix, 10 ** (-1.5 / 20))
+
+def limit(x, ceil, look=.005, rel=.08):
+    """Look-ahead peak limiter (numpy): never above ceil, smooth gain recovery."""
+    from scipy.ndimage import maximum_filter1d
+    from scipy.signal import lfilter
+    pk = np.abs(x).max(axis=1); L = max(1, int(look * SR))
+    need = np.minimum(1.0, ceil / np.maximum(maximum_filter1d(pk, 2 * L + 1), 1e-9))
+    a = np.exp(-1 / (rel * SR)); g = need.copy()
+    # release: gain may only rise slowly (one-pole on the reversed min envelope)
+    g = 1 - lfilter([1 - a], [1, -a], 1 - g); g = np.minimum(g, need)
+    g = np.convolve(g, np.ones(L) / L, mode='same'); g = np.minimum(g, need * 1.0 + 0)
+    return np.clip(x * g[:, None], -ceil, ceil)
+
 def render(dur, music, events, out, duck_events=None):
     """events: [(tijd, signaal, gain, pan)]; duck_events: tijden waarop muziek zachter gaat (start, eind)."""
     N = int(SR * dur)
@@ -321,8 +357,11 @@ def render(dur, music, events, out, duck_events=None):
         M *= duck[:, None]
     M /= np.max(np.abs(M)) + 1e-9
     F = fx.buf; F = F / (np.max(np.abs(F)) + 1e-9)
-    mix = M*.72 + F*.9
-    mix = np.tanh(mix*1.2) / np.tanh(1.2) * .9
+    if os.environ.get('OLDMIX') != '1' and _HAVE_PB:
+        mix = master(M, F)
+    else:
+        mix = M*.72 + F*.9
+        mix = np.tanh(mix*1.2) / np.tanh(1.2) * .9
     fi = int(.05*SR); mix[:fi] *= np.linspace(0, 1, fi)[:, None]
     fo = int(1.5*SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
     with wave.open(out, 'wb') as w:
