@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-30: shorter subtitle on the title card ("Can You Find It?") – the long one ran out of the card.
 # Learning series #52 (THEMES #50) – Can You Find It? (memory game): What's Missing? with Little Truck Toet (ep/learn52_missing.js).
 # A little puppet theatre in the snowy park; 3, 4 and 5 everyday things with faces and names pop onto the stage, "Close your eyes!",
 # the curtains close and open, one thing is gone (dashed "?"), "What is missing?" + 3-dot pause → it pops back with its name.

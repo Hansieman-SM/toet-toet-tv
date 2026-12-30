@@ -197,7 +197,7 @@ function roundShot(ri) {
 }
 
 St.episode({
-  title: ["What's Missing?", 74], sub: 'Can You Find It? with Little Truck Toet', accent: '#7048e8', cardBg: '#f3f0ff',
+  title: ["What's Missing?", 74], sub: 'Can You Find It?', accent: '#7048e8', cardBg: '#f3f0ff',
   end: ['See you next time!', 70], endSub: 'Toet Toet and Friends TV',
   music: { kind: 'missing', shift: 0 },
   shots: [

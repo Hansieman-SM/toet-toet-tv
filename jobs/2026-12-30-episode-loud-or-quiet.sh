@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-30: whispered countdown numbers moved up and Pip's z's pause during the countdown (they touched the "(whisper)" text).
 # Episode (EN): The Big Four – Loud or Quiet? (ep/en36_loudquiet.js). New Year's Eve evening on the snowy savanna, Pip the chick
 # asleep in his nest in the lantern acacia. Leo's drum (LOUD), Ella's tiny bell (quiet), Boris's party horn (LOUD), Nico tiptoes
 # (quiet) – each with "Is it LOUD or quiet?" + 3-dot pause. Midnight: whispered countdown 5-1, silent star-flowers, "Happy New Year!"

@@ -294,15 +294,15 @@ function finale() {
       FLOW.forEach(([a, b, col], k) => { for (let rep = 0; rep < 3; rep++) starFlower(a, b, col, (u - BLOOM - k * .7 - rep * 4.2) / 2.2, c.t); });
       bigTree(c.t, clamp(.3 + (u - BLOOM) / 1.5 * .7), 0);
       const woke = u > 19.0 && u < 23.0;
-      pipInNest(c, { oneEye: woke, open: u > 20.0 && u < 20.6, z: woke ? 0 : 1 });
+      pipInNest(c, { oneEye: woke, open: u > 20.0 && u < 20.6, z: woke ? 0 : clamp((CD[0] - .6 - u) / .5) + clamp((u - BLOOM - 1) / .8) });
       const hop = k => u > BLOOM + .5 && u < BLOOM + 4 ? hopH(c.t + k, 4, 5) : 0;
       cast(c, { lift: { lion: hop(0), rhino: hop(1), elephant: hop(2), buffalo: hop(3) } });
       snowfall(c.t, 14, .5);
     },
     after: (u, c) => {
       if (TB) return;
-      ['5', '4', '3', '2', '1'].forEach((n, k) => C.bigText(n, W / 2, 196, win(u, CD[k], CD[k] + 1.4, .2), 56, '#fff3bf'));
-      C.bigText('(whisper)', W / 2, 248, win(u, CD[0], CD[4] + 1.4, .3), 24, '#d0ebff');
+      ['5', '4', '3', '2', '1'].forEach((n, k) => C.bigText(n, W / 2, 180, win(u, CD[k], CD[k] + 1.4, .2), 56, '#fff3bf'));
+      C.bigText('(whisper)', W / 2, 226, win(u, CD[0], CD[4] + 1.4, .3), 24, '#d0ebff');
     },
     big: NOTB([big("It's almost midnight!", .6, 4.6, '#fff3bf', 46), big('Happy New Year!', BLOOM, 18.6, '#ffd43b', 60)]),
     says: NOTB([['elephant', "Let's count down quietly!", 1.2, 4.6, bubX('elephant'), HBY.elephant, 28],
