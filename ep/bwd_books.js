@@ -153,12 +153,11 @@ function letters(t) {
   ground(190, 140);
   [-1, 1].forEach(d => { x.beginPath(); x.moveTo(0, 120); x.quadraticCurveTo(d * 70, 104, d * 150, 120); x.lineTo(d * 150, 50); x.quadraticCurveTo(d * 70, 34, 0, 50); x.closePath(); fill(); outline(6); textLines(d > 0 ? 24 : -126, 66, 100, 3, 16, 4); });
   x.beginPath(); x.moveTo(0, 50); x.lineTo(0, 120); line(5, BK);
-  ['A', 'B', 'C'].forEach((ch, i) => { const k = cyc(t + i * 80 / 3, 40);
+  ['A', 'B', 'C'].forEach((ch, i) => { const k = cyc(t + i * 2, 40);   // 2 s apart = a third of the 6-s float, so the letters never overlap
     const a = Math.PI * (1 - k), px = Math.cos(a) * 140, py = 40 - Math.sin(a) * 170, al = Math.sin(Math.PI * k);
     x.save(); x.globalAlpha *= al; x.translate(px, py); x.rotate(per(t + i * 20, 60) * .15);
     x.font = C.FONT(90); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = BK; x.strokeText(ch, 0, 0); x.fillStyle = WH; x.fillText(ch, 0, 0);
     x.restore(); });
-  starP(-130, -120, 12); starP(130, -110, 10);
 }
 // 9. a globe with a face turning slowly on its stand
 function globe(t) {

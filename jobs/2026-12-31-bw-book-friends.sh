@@ -1,4 +1,5 @@
 #!/bin/bash
+# Re-render 2026-12-31: the floating letters A B C are now evenly spaced along their arc (A and C overlapped in the QC sheet).
 # Daily B&W sensory #58 (THEMES #57, 90 min): Book Friends – ep/bwd_books.js (open book with a turning page, bookworm in a dotted
 # book, owl with reading glasses, book stack with a sleepy cat, ribbon bookmark with a tassel, pop-up castle, reading lamp + teddy,
 # letters A B C floating out of a book, turning globe, bookshelf with a sliding book + peeking mouse; outro: a closed book asleep
