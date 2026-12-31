@@ -26,6 +26,7 @@ from audio_linepaint import linepaint_long
 from audio_cars import cars_long
 from audio_newyear import newyear_long
 from audio_missing import missing_long
+from audio_playabc import playabc_long
 from audio_sf_template import sf_template_long
 
 info = json.loads(subprocess.run(['node', sys.argv[1]], capture_output=True, text=True, check=True, env=dict(os.environ, EVENTS='1')).stdout)
@@ -119,6 +120,7 @@ elif kind == 'linepaint': music = linepaint_long(dur, m.get('shift', 0))
 elif kind == 'cars': music = cars_long(dur, m.get('shift', 0))
 elif kind == 'newyear': music = newyear_long(dur, m.get('shift', 0))
 elif kind == 'missing': music = missing_long(dur, m.get('shift', 0))
+elif kind == 'playabc': music = playabc_long(dur, m.get('shift', 0))
 elif kind == 'sf_template': music = sf_template_long(dur, m.get('shift', 0))
 else: music = lullaby(dur)
 events = [(t, make(name), g, pan) for t, name, g, pan in info['events']]
