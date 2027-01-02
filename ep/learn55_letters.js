@@ -15,7 +15,7 @@ const TB = !!process.env.THUMBBG;
 const NOTB = a => TB ? [] : a;
 const G = 430;                       // snowy ground line of the picture
 const TS = .62, TX = 62, TY = 470;   // little Toet in the corner (scaled)
-const TOETB = [190, 336];
+const TOETB = [170, 336];
 
 // ---------- the picture ----------
 function sky(t, ev = 0) {
@@ -49,7 +49,7 @@ const LET = {
   H: { word: 'House', col: '#e03131', spot: [690, 300, 64], letter: [690, 288] },
   S: { word: 'Snowman', col: '#1c7ed6', spot: [340, 388, 56], letter: [340, 396] },
   T: { word: 'Tree', col: '#2f9e44', spot: [500, 392, 48], letter: [500, 392] },
-  M: { word: 'Mailbox', col: '#7048e8', spot: [890, 372, 44], letter: [890, 372] },
+  M: { word: 'Mailbox', col: '#7048e8', spot: [890, 372, 40], letter: [890, 372] },
   K: { word: 'Kite', col: '#e8590c', spot: [170, 160, 60], letter: [170, 158] },
   B: { word: 'Birdhouse', col: '#c2255c', spot: [828, 296, 50], letter: [828, 306] },
 };
@@ -188,8 +188,8 @@ function toet(t, o = {}) {
 // spotlight: dim everything except a round light on (sx, sy)
 function spot(px, py, r, k) {
   if (k <= 0) return;
-  x.save(); x.fillStyle = `rgba(20,24,60,${(.5 * k).toFixed(3)})`; x.beginPath(); x.rect(0, 0, W, H); x.arc(px, py, r * (1.6 - .6 * ease(k)), 0, Math.PI * 2, true); x.fill('evenodd');
-  x.strokeStyle = `rgba(255,236,153,${(.9 * k).toFixed(3)})`; x.lineWidth = 4; x.beginPath(); x.arc(px, py, r * (1.6 - .6 * ease(k)), 0, 7); x.stroke(); x.restore();
+  x.save(); x.fillStyle = `rgba(20,24,60,${(.5 * k).toFixed(3)})`; x.beginPath(); x.rect(0, 0, W, H); x.arc(px, py, r * (1.25 - .25 * ease(k)), 0, Math.PI * 2, true); x.fill('evenodd');
+  x.strokeStyle = `rgba(255,236,153,${(.9 * k).toFixed(3)})`; x.lineWidth = 4; x.beginPath(); x.arc(px, py, r * (1.25 - .25 * ease(k)), 0, 7); x.stroke(); x.restore();
 }
 function tile(L, px, py, k, s = 1) {
   if (k <= 0) return;

@@ -11,3 +11,4 @@ SUBSCRIBE=1 OW=2560 OH=1440 node ep/en38_openclosed.js | ffmpeg -v error -y -f r
 THUMBBG=1 STILL=70 OW=1280 OH=720 node ep/en38_openclosed.js $T/bg.png
 OW=1280 OH=720 node tools/thumb2.js $T/bg.png $O/$S-thumbnail.png "Open or Closed?" "The Big Four"
 ffmpeg -v error -y -i $O/$S-thumbnail.png -q:v 2 $O/$S-thumbnail.jpg
+# v2 2027-01-02: QC fix – friends enter/leave from their own side (no crossing in front of the hut)

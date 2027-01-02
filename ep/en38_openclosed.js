@@ -295,7 +295,7 @@ St.episode({
     { d: 16, draw: (u, c) => {
         scene(c.t, 0); hut(c.t, { door: 0 }); snowdrops(c.t); present(c.t, { lid: 0 }); umbrella(c.t, 0);
         const wk = ease(clamp(u / 4.0)), mv = u < 4.0;
-        const X = { lion: lerp(-120, STAND.lion[0], wk), rhino: lerp(-60, STAND.rhino[0], wk), elephant: lerp(1100, STAND.elephant[0], wk), buffalo: lerp(1180, STAND.buffalo[0], wk) };
+        const X = { lion: lerp(-120, STAND.lion[0], wk), buffalo: lerp(-60, STAND.buffalo[0], wk), elephant: lerp(1100, STAND.elephant[0], wk), rhino: lerp(1180, STAND.rhino[0], wk) };
         cast(c, { x: X, mv: { lion: mv, rhino: mv, elephant: mv, buffalo: mv }, lift: u > 7.2 && u < 8.6 ? { lion: hopH(c.t, 5, 6), rhino: hopH(c.t + 1, 5, 6), elephant: hopH(c.t + 2, 5, 6), buffalo: hopH(c.t + 3, 5, 6) } : {} });
       },
       says: NOTB([['elephant', "Look! Mouse's little house!", 4.2, 7.0, bubX('elephant'), HBY.elephant, 28], ['lion', "Let's say hello!", 7.2, 9.8, bubX('lion') + 20, HBY.lion, 28],
@@ -344,8 +344,8 @@ St.episode({
         scene(c.t, 0); hut(c.t, { door: 1, mouseDoor: () => mouseAt(DOOR[0] + 4, DOOR[1] - 4, 1.35, c, { talk: c.talk('mouse') * .5, hop: u > 2.6 && u < 4.6 ? hopH(c.t, 6, 5) : 0 }) });
         snowdrops(c.t, () => 1); present(c.t, { lid: 1, open: 1 }); umbrella(c.t, 0);
         const ex = ease(clamp((u - 5.0) / 4.0)), exm = u > 5.0 && ex < 1;
-        const X = { lion: lerp(STAND.lion[0], -300, ex), rhino: lerp(STAND.rhino[0], -200, ex), elephant: lerp(STAND.elephant[0], 1240, ex), buffalo: lerp(STAND.buffalo[0], 1320, ex) };
-        const F = u > 5.0 ? { lion: false, rhino: false, elephant: true, buffalo: true } : {};
+        const X = { lion: lerp(STAND.lion[0], -300, ex), buffalo: lerp(STAND.buffalo[0], -200, ex), elephant: lerp(STAND.elephant[0], 1240, ex), rhino: lerp(STAND.rhino[0], 1320, ex) };
+        const F = u > 5.0 ? { lion: false, buffalo: false, elephant: true, rhino: true } : {};
         cast(c, { x: X, flip: F, mv: { lion: exm, rhino: exm, elephant: exm, buffalo: exm } });
       },
       says: NOTB([['elephant', 'Bye-bye, Mouse!', .6, 3.0, bubX('elephant'), HBY.elephant, 26], ['mouse', 'Come back soon!', 3.0, 5.6, ...MOUSEB, 26]]),

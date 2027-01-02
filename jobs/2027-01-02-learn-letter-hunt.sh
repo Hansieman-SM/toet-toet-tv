@@ -11,3 +11,4 @@ SUBSCRIBE=1 OW=2560 OH=1440 node ep/learn55_letters.js | ffmpeg -v error -y -f r
 THUMBBG=1 STILL=30 OW=1280 OH=720 node ep/learn55_letters.js $T/bg.png
 OW=1280 OH=720 node tools/thumb2.js $T/bg.png $O/$S-thumbnail.png "Letter Hunt!" "Can you find it?"
 ffmpeg -v error -y -i $O/$S-thumbnail.png -q:v 2 $O/$S-thumbnail.jpg
+# v2 2027-01-02: QC fix – smaller spotlight ring at the mailbox (kept well inside the frame), Toet's bubble moved off the snowman
